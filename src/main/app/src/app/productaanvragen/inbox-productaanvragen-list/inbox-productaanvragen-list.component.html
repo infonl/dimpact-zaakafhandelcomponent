@@ -30,6 +30,7 @@
       <ng-container matColumnDef="initiator_filter">
         <th *matHeaderCellDef mat-header-cell>
           <zac-tekst-filter
+            label="initiator"
             [value]="listParameters().initiatorID"
             (changed)="filtersChanged({ initiatorID: $event })"
           />

@@ -98,7 +98,7 @@ describe(ZaakdataComponent.name, () => {
       await reload(makeZaak({ zaakdata: { zaakBehandelaar: "user2" } }));
 
       expect(
-        screen.getByRole("textbox", { name: /zaakBehandelaar/ }),
+        screen.getByRole("textbox", { name: "zaakBehandelaar" }),
       ).toHaveValue("user2");
     });
 
@@ -114,7 +114,7 @@ describe(ZaakdataComponent.name, () => {
       );
 
       expect(
-        screen.getByRole("textbox", { name: /zaakBehandelaar/ }),
+        screen.getByRole("textbox", { name: "zaakBehandelaar" }),
       ).toHaveValue("user1");
     });
 
@@ -128,7 +128,7 @@ describe(ZaakdataComponent.name, () => {
       await reload(makeZaak({ zaakdata: { zaakGroep: "group1" } }));
 
       expect(
-        screen.queryByRole("textbox", { name: /zaakBehandelaar/ }),
+        screen.queryByRole("textbox", { name: "zaakBehandelaar" }),
       ).not.toBeInTheDocument();
     });
   });
@@ -144,19 +144,6 @@ describe(ZaakdataComponent.name, () => {
         screen.getByRole("button", { name: "action.copy-text: myField" }),
       );
       expect(clipboard.copy).toHaveBeenCalledWith("myField");
-    });
-
-    it("applies copy-icon--sm class only when control value is null/undefined/empty string", async () => {
-      await setup(
-        makeZaak({
-          zaakdata: { emptyField: "", filledField: "hello", zeroField: 0 },
-        }),
-      );
-      const [emptyFieldIcon, filledFieldIcon, zeroFieldIcon] =
-        screen.getAllByText("content_copy");
-      expect(emptyFieldIcon).toHaveClass("copy-icon--sm");
-      expect(filledFieldIcon).not.toHaveClass("copy-icon--sm");
-      expect(zeroFieldIcon).not.toHaveClass("copy-icon--sm");
     });
   });
 });

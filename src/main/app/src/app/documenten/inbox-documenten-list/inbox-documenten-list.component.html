@@ -31,6 +31,7 @@
           <ng-container matColumnDef="identificatie_filter">
             <th *matHeaderCellDef mat-header-cell>
               <zac-tekst-filter
+                label="identificatie"
                 [value]="listParameters().identificatie"
                 (changed)="filtersChanged({ identificatie: $event })"
               />
@@ -48,6 +49,7 @@
           <ng-container matColumnDef="titel_filter">
             <th *matHeaderCellDef mat-header-cell>
               <zac-tekst-filter
+                label="titel"
                 [value]="listParameters().titel"
                 (changed)="filtersChanged({ titel: $event })"
               />

@@ -28,6 +28,7 @@
         <ng-container matColumnDef="identificatie_filter">
           <th *matHeaderCellDef mat-header-cell>
             <zac-tekst-filter
+              label="zaak.identificatie"
               [value]="zoekParameters().zoeken.ZAAK_IDENTIFICATIE"
               (changed)="zoekenChanged('ZAAK_IDENTIFICATIE', $event)"
             />
@@ -212,6 +213,7 @@
         <ng-container matColumnDef="omschrijving_filter">
           <th *matHeaderCellDef mat-header-cell id="omschrijving_filter">
             <zac-tekst-filter
+              label="omschrijving"
               [value]="zoekParameters().zoeken.ZAAK_OMSCHRIJVING"
               (changed)="zoekenChanged('ZAAK_OMSCHRIJVING', $event)"
             />

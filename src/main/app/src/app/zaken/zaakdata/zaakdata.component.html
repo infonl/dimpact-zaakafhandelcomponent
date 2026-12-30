@@ -56,24 +56,17 @@
 >
   @if (isFormControl(control)) {
     <zac-input class="col-12" [form]="parentForm" [key]="controlName">
-      <mat-label>
-        {{ controlName }}
-        <button
-          type="button"
-          class="icon-only-button"
-          matTooltipClass="tooltip-wide"
-          [attr.aria-label]="`${('action.copy-text' | translate)}: ${controlName}`"
-          [cdkCopyToClipboard]="controlName"
-          [matTooltip]="`${('action.copy-text' | translate)}: ${controlName}`"
-        >
-          <mat-icon
-            outlined
-            class="copy-icon"
-            [class.copy-icon--sm]="(control.value ?? '') === ''"
-            >content_copy</mat-icon
-          >
-        </button>
-      </mat-label>
+      <mat-label>{{ controlName }}</mat-label>
+      <button
+        type="button"
+        mat-icon-button
+        matTooltipClass="tooltip-wide"
+        [attr.aria-label]="`${('action.copy-text' | translate)}: ${controlName}`"
+        [cdkCopyToClipboard]="controlName"
+        [matTooltip]="`${('action.copy-text' | translate)}: ${controlName}`"
+      >
+        <mat-icon outlined>content_copy</mat-icon>
+      </button>
     </zac-input>
   } @else if (isFormGroup(control)) {
     <div class="col-12">

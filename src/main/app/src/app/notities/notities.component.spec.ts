@@ -76,7 +76,7 @@ describe(NotitiesComponent.name, () => {
     const heading =
       notities.length > 0 ? `notities (${notities.length})` : "notities";
     expect(
-      await screen.findByRole("heading", { level: 3, name: heading }),
+      await screen.findByRole("heading", { level: 2, name: heading }),
     ).toBeVisible();
   }
 
@@ -96,7 +96,7 @@ describe(NotitiesComponent.name, () => {
       });
 
       expect(
-        screen.getByRole("heading", { level: 3, name: "notities (2)" }),
+        screen.getByRole("heading", { level: 2, name: "notities (2)" }),
       ).toBeInTheDocument();
     });
 
@@ -104,7 +104,7 @@ describe(NotitiesComponent.name, () => {
       await setup({ notitieRechten: { canLezen: true, canWijzigen: false } });
 
       expect(
-        screen.getByRole("heading", { level: 3, name: "notities" }),
+        screen.getByRole("heading", { level: 2, name: "notities" }),
       ).toBeInTheDocument();
     });
   });
@@ -356,7 +356,7 @@ describe(NotitiesComponent.name, () => {
 
         expect(
           await screen.findByRole("heading", {
-            level: 3,
+            level: 2,
             name: "notities (2)",
           }),
         ).toBeInTheDocument();
@@ -403,7 +403,7 @@ describe(NotitiesComponent.name, () => {
           screen.getByRole("textbox", { name: "Notitie" }),
         );
         expect(scrolledElement).not.toContainElement(
-          screen.getByRole("heading", { level: 3 }),
+          screen.getByRole("heading", { level: 2 }),
         );
         expect(scrollIntoView).not.toHaveBeenCalled();
       });
@@ -544,7 +544,7 @@ describe(NotitiesComponent.name, () => {
       await answerMutation(request, null);
 
       expect(
-        await screen.findByRole("heading", { level: 3, name: "notities (1)" }),
+        await screen.findByRole("heading", { level: 2, name: "notities (1)" }),
       ).toBeInTheDocument();
       expect(screen.getByText("een")).toBeInTheDocument();
       expect(screen.queryByText("twee")).not.toBeInTheDocument();

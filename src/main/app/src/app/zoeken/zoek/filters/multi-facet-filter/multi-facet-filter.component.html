@@ -3,19 +3,19 @@
   ~ SPDX-License-Identifier: EUPL-1.2+
   -->
 
+@let title = `zoeken.filter.${(label() | lowercase)}` | zacI18nKey | translate;
+
 <mat-card
   class="multi-facet-filter"
   appearance="outlined"
   [formGroup]="formGroup"
 >
   <mat-card-title-group>
-    <mat-card-title role="heading" aria-level="2">{{
-      `zoeken.filter.${(label() | lowercase)}` | zacI18nKey | translate
-    }}</mat-card-title>
+    <mat-card-title role="heading" aria-level="2">{{ title }}</mat-card-title>
     <button
       type="button"
       class="icon-only-button"
-      [attr.aria-label]="'zoeken.filter.omkeren' | translate"
+      [attr.aria-label]="`${('zoeken.filter.omkeren' | translate)}: ${title}`"
       [attr.aria-pressed]="inverse()"
       (click)="invert()"
     >

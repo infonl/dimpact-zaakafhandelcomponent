@@ -194,7 +194,7 @@ describe(MultiFacetFilterComponent.name, () => {
       await user.click(checkbox("type.zaak"));
       await user.click(
         screen.getByRole("button", {
-          name: "zoeken.filter.omkeren",
+          name: "zoeken.filter.omkeren: zoeken.filter.type",
           pressed: false,
         }),
       );
@@ -209,7 +209,7 @@ describe(MultiFacetFilterComponent.name, () => {
 
       await user.click(
         screen.getByRole("button", {
-          name: "zoeken.filter.omkeren",
+          name: "zoeken.filter.omkeren: zoeken.filter.type",
           pressed: false,
         }),
       );
@@ -218,7 +218,7 @@ describe(MultiFacetFilterComponent.name, () => {
 
       await user.click(
         screen.getByRole("button", {
-          name: "zoeken.filter.omkeren",
+          name: "zoeken.filter.omkeren: zoeken.filter.type",
           pressed: true,
         }),
       );
@@ -231,7 +231,7 @@ describe(MultiFacetFilterComponent.name, () => {
 
       await user.click(
         screen.getByRole("button", {
-          name: "zoeken.filter.omkeren",
+          name: "zoeken.filter.omkeren: zoeken.filter.type",
           pressed: false,
         }),
       );
@@ -245,7 +245,7 @@ describe(MultiFacetFilterComponent.name, () => {
 
       await user.click(
         screen.getByRole("button", {
-          name: "zoeken.filter.omkeren",
+          name: "zoeken.filter.omkeren: zoeken.filter.type",
           pressed: true,
         }),
       );
@@ -261,7 +261,7 @@ describe(MultiFacetFilterComponent.name, () => {
 
       await user.click(
         screen.getByRole("button", {
-          name: "zoeken.filter.omkeren",
+          name: "zoeken.filter.omkeren: zoeken.filter.type",
           pressed: false,
         }),
       );

@@ -3,11 +3,11 @@
   ~ SPDX-License-Identifier: EUPL-1.2+
   -->
 
-<mat-toolbar class="gap-16" mat-dialog-title>
+<mat-toolbar class="gap-16">
   @if (icon()) {
     <mat-icon>{{ icon() }}</mat-icon>
   }
-  <span role="heading" aria-level="2" class="flex-grow-1">{{
+  <span mat-dialog-title role="heading" aria-level="2" class="flex-grow-1">{{
     titleKey() ?? "" | translate
   }}</span>
   <button

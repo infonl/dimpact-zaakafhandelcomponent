@@ -3,10 +3,10 @@
   ~ SPDX-License-Identifier: EUPL-1.2+
   -->
 
-<mat-toolbar class="gap-16" mat-dialog-title>
+<mat-toolbar class="gap-16">
   <mat-icon>calendar_today</mat-icon>
   @if (data.planItem) {
-    <span role="heading" aria-level="2" class="flex-grow-1">
+    <span mat-dialog-title role="heading" aria-level="2" class="flex-grow-1">
       {{
         `planitem.${data.planItem.userEventListenerActie}`
           | zacI18nKey
@@ -14,7 +14,7 @@
       }}
     </span>
   } @else {
-    <span role="heading" aria-level="2" class="flex-grow-1">
+    <span mat-dialog-title role="heading" aria-level="2" class="flex-grow-1">
       {{ "actie.zaak.brondatum-zetten" | translate }}
     </span>
   }

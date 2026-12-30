@@ -14,7 +14,7 @@ describe(TekstFilterComponent.name, () => {
   ) => {
     const changed = jest.fn<void, [string]>();
     const { rerender } = await render(TekstFilterComponent, {
-      inputs,
+      inputs: { label: "titel", ...inputs },
       on: { changed },
       providers: [provideTranslateService()],
     });
@@ -89,7 +89,9 @@ describe(TekstFilterComponent.name, () => {
       const { changed, user } = await setup({ value: "fakeOldValue" });
 
       await replaceText(user, "fakeNewValue");
-      await user.click(screen.getByRole("button", { name: /^actie.zoeken: / }));
+      await user.click(
+        screen.getByRole("button", { name: "actie.zoeken: titel" }),
+      );
 
       expect(changed).toHaveBeenCalledTimes(1);
       expect(changed).toHaveBeenCalledWith("fakeNewValue");
@@ -120,7 +122,9 @@ describe(TekstFilterComponent.name, () => {
       await replaceText(user, "fakeNewValue");
       await user.keyboard("{Enter}");
       await user.tab();
-      await user.click(screen.getByRole("button", { name: /^actie.zoeken: / }));
+      await user.click(
+        screen.getByRole("button", { name: "actie.zoeken: titel" }),
+      );
       await replaceText(user, "fakeNewerValue");
       await user.tab();
 

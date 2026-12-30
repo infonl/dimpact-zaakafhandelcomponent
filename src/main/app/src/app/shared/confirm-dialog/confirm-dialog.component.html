@@ -3,11 +3,11 @@
   ~ SPDX-License-Identifier: EUPL-1.2+
   -->
 
-<mat-toolbar class="gap-16" mat-dialog-title>
+<mat-toolbar class="gap-16">
   @if (data.opties.icon) {
     <mat-icon>{{ data.opties.icon }}</mat-icon>
   }
-  <span role="heading" aria-level="2" class="flex-grow-1">
+  <span mat-dialog-title role="heading" aria-level="2" class="flex-grow-1">
     @if (data.opties.titel; as titel) {
       {{ titel.key | translate: titel.args }}
     } @else {

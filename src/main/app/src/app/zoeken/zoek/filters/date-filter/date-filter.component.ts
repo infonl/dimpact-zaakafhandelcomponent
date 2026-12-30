@@ -12,6 +12,7 @@ import {
   signal,
 } from "@angular/core";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
+import { MatIconButton } from "@angular/material/button";
 import { MatDatepickerModule } from "@angular/material/datepicker";
 import { MatExpansionModule } from "@angular/material/expansion";
 import { MatFormFieldModule } from "@angular/material/form-field";
@@ -30,6 +31,7 @@ import { GeneratedType } from "../../../../shared/utils/generated-types";
     MatFormFieldModule,
     MatInputModule,
     MatDatepickerModule,
+    MatIconButton,
     MatIconModule,
     TranslatePipe,
   ],

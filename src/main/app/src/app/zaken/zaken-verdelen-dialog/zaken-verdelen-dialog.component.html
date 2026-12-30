@@ -3,14 +3,14 @@
   ~ SPDX-License-Identifier: EUPL-1.2+
   -->
 
-<mat-toolbar class="gap-16" mat-dialog-title>
+<mat-toolbar class="gap-16">
   <mat-icon>assignment_ind</mat-icon>
   @if (data.length === 1) {
-    <span role="heading" aria-level="2" class="flex-grow-1">
+    <span mat-dialog-title role="heading" aria-level="2" class="flex-grow-1">
       {{ "title.zaak.verdelen" | translate }}
     </span>
   } @else {
-    <span role="heading" aria-level="2" class="flex-grow-1">
+    <span mat-dialog-title role="heading" aria-level="2" class="flex-grow-1">
       {{ "title.zaken.verdelen" | translate: { aantal: data.length } }}
     </span>
   }
