@@ -7,7 +7,8 @@ General ZAC usage instructions may be found in the [README.md](../../README.md) 
 
 ### Prerequisites
 
-- [mise](https://mise.jdx.dev), which installs the pinned versions of Java (Temurin JDK) and Node.js/npm.
+- [mise](https://mise.jdx.dev), which installs the pinned versions of Java (Temurin JDK), Node.js/npm, Python, `uv` and the CLI tools
+  that the scripts and the [kind](installKind.md) stack use (`helm`, `kind`, `kubectl`, `yq` and `jq`).
   The Java version is pinned in [mise.toml](../../mise.toml), the Node.js version in [.nvmrc](../../.nvmrc)
   and the Python version in [.python-version](../../.python-version).
 
