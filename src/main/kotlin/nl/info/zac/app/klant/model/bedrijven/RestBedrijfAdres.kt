@@ -16,7 +16,7 @@ import nl.info.client.kvk.basisprofiel.model.generated.Adres as BasisprofielAdre
 import nl.info.client.kvk.vestigingsprofiel.model.generated.Adres as VestigingsprofielAdres
 
 data class RestBedrijfAdres(
-    var type: RestBedrijfAdresType,
+    var type: RestBedrijfAdresType?,
 
     @get:JsonbProperty("isAfgeschermd")
     @set:JsonbProperty("isAfgeschermd")
@@ -40,7 +40,8 @@ fun BasisprofielAdres.toRestBedrijfAdres() = RestBedrijfAdres(
     postcode = this.postcode
 )
 
-private fun String.toRestBedrijfAdresType() = RestBedrijfAdresType.valueOf(uppercase())
+private fun String?.toRestBedrijfAdresType() =
+    RestBedrijfAdresType.entries.firstOrNull { it.name.equals(this, ignoreCase = true) }
 
 fun String.isIndicatie(): Boolean =
     when (this.lowercase(Locale.getDefault())) {

@@ -430,6 +430,19 @@ describe(BedrijfViewComponent.name, () => {
   });
 
   describe("profiel fields", () => {
+    it("renders an adres with an unknown type under the general label", async () => {
+      await renderBedrijf();
+      (await expectRequest(vestigingsprofielUrl)).flush(
+        makeBedrijfsprofiel({
+          adressen: [
+            { type: null, volledigAdres: "Teststraat 1, 1234AB Amsterdam" },
+          ],
+        }),
+      );
+
+      await expectStaticText("adres", "Teststraat 1, 1234AB Amsterdam");
+    });
+
     it("renders each adres once after the profiel ophalen button is clicked", async () => {
       await renderWithProfiel();
 

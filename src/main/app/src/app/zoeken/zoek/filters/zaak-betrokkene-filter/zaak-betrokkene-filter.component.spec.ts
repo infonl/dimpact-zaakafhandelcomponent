@@ -335,9 +335,7 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
     ])(
       "uses %s as the id of the chosen klant",
       async (_description, klant, id) => {
-        await setup(
-          makeZoekParameters({ ZAAK_INITIATOR: "fakeOldId" }),
-        );
+        await setup(makeZoekParameters({ ZAAK_INITIATOR: "fakeOldId" }));
         await user.click(
           screen.getByRole("button", { name: "actie.zoeken.betrokkene" }),
         );

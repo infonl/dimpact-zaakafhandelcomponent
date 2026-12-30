@@ -371,6 +371,24 @@ describe(BedrijfsgegevensComponent.name, () => {
         ).toBeInTheDocument();
       });
 
+      it("renders an adres with an unknown type under the general label", async () => {
+        await renderVestiging();
+
+        await answerProfiel(vestigingsprofielUrl, {
+          adressen: [
+            {
+              type: null,
+              volledigAdres: "Piersonstraat 7, 7103HA Winterswijk",
+            },
+          ],
+        });
+
+        expect(
+          await screen.findByText("Piersonstraat 7, 7103HA Winterswijk"),
+        ).toBeInTheDocument();
+        expect(screen.getByText("adres")).toBeInTheDocument();
+      });
+
       it("does not render the other profiel details before the button is clicked", async () => {
         await renderVestiging();
 

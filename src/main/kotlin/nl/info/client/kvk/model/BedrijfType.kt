@@ -15,6 +15,6 @@ enum class BedrijfType(val value: String) {
     override fun toString(): String = value
 
     companion object {
-        fun fromValue(value: String) = entries.first { it.value == value.lowercase() }
+        fun fromValue(value: String) = entries.firstOrNull { it.value == value.lowercase() }
     }
 }

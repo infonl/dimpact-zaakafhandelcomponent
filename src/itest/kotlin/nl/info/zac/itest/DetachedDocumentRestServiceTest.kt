@@ -65,7 +65,7 @@ class DetachedDocumentRestServiceTest : BehaviorSpec({
         val response = itestHttpClient.performPutRequest(
             url = "$ZAC_API_URI/ontkoppeldedocumenten",
             requestBodyAsString = JSONObject(
-                mapOf("page" to 0, "maxResults" to 100, "sort" to "") + filters
+                mapOf("page" to 0, "maxResults" to 100) + filters
             ).toString(),
             testUser = COORDINATOR_1
         )
@@ -213,7 +213,7 @@ class DetachedDocumentRestServiceTest : BehaviorSpec({
                         {
                             "page": 0,
                             "maxResults": 25,
-                            "sort": "",
+                            "sort": null,
                             "order": null
                         }
                     """.trimIndent(),
@@ -258,7 +258,7 @@ class DetachedDocumentRestServiceTest : BehaviorSpec({
                                 {
                                     "page": 0,
                                     "maxResults": 25,
-                                    "sort": "",
+                                    "sort": null,
                                     "order": null
                                 }
                             """.trimIndent(),

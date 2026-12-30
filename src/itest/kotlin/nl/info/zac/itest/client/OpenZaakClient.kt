@@ -15,6 +15,7 @@ import nl.info.zac.itest.config.ItestConfiguration.OPEN_NOTIFICATIONS_API_SECRET
 import nl.info.zac.itest.config.ItestConfiguration.OPEN_ZAAK_BASE_URI
 import nl.info.zac.itest.config.ItestConfiguration.OPEN_ZAAK_CLIENT_ID
 import nl.info.zac.itest.config.ItestConfiguration.OPEN_ZAAK_CLIENT_SECRET
+import nl.info.zac.itest.config.ItestConfiguration.OPEN_ZAAK_DOCUMENT_STATUS_IN_BEWERKING
 import nl.info.zac.itest.config.ItestConfiguration.OPEN_ZAAK_EXTERNAL_URI
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
 import nl.info.zac.itest.util.todayInUtc
@@ -228,7 +229,7 @@ class OpenZaakClient(
                 "bestandsnaam" to fileName,
                 "bestandsomvang" to file.length(),
                 "vertrouwelijkheidaanduiding" to vertrouwelijkheidaanduiding,
-                "status" to "in_bewerking"
+                "status" to OPEN_ZAAK_DOCUMENT_STATUS_IN_BEWERKING
             )
         ).toString()
         return itestHttpClient.performZgwApiPostRequest(

@@ -187,6 +187,7 @@ object ItestConfiguration {
 
     const val DOCUMENT_STATUS_DEFINITIEF = "DEFINITIEF"
     const val DOCUMENT_STATUS_IN_BEWERKING = "IN_BEWERKING"
+    const val OPEN_ZAAK_DOCUMENT_STATUS_IN_BEWERKING = "in_bewerking"
     const val TEXT_MEDIA_TYPE = "text/plain"
     const val PDF_MEDIA_TYPE = "application/pdf"
     const val DOCX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"

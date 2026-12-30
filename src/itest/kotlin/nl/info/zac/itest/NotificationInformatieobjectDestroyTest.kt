@@ -122,7 +122,7 @@ class NotificationInformatieobjectDestroyTest : BehaviorSpec({
                     {
                         "page": 0,
                         "maxResults": 25,
-                        "sort": "",
+                        "sort": null,
                         "order": null
                     }
                 """.trimIndent(),
@@ -148,7 +148,7 @@ class NotificationInformatieobjectDestroyTest : BehaviorSpec({
                             {
                                 "page": 0,
                                 "maxResults": 25,
-                                "sort": "",
+                                "sort": null,
                                 "order": null
                             }
                         """.trimIndent(),

@@ -9,9 +9,11 @@ import nl.info.zac.app.shared.toNullableEnumWithSameName
 import java.time.LocalDate
 
 data class RestOndertekening(
-    val soort: RestOndertekeningSoort,
+    val soort: RestOndertekeningSoort?,
     val datum: LocalDate
 )
 
-fun Ondertekening.toRestOndertekening() =
-    getSoort().toNullableEnumWithSameName<RestOndertekeningSoort>()?.let { RestOndertekening(soort = it, datum = getDatum()) }
+fun Ondertekening.toRestOndertekening() = RestOndertekening(
+    soort = getSoort().toNullableEnumWithSameName<RestOndertekeningSoort>(),
+    datum = getDatum()
+)
