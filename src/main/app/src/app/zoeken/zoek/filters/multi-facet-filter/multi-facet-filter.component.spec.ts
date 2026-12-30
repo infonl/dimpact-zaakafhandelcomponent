@@ -192,7 +192,12 @@ describe(MultiFacetFilterComponent.name, () => {
       await setup({ filter });
 
       await user.click(checkbox("type.zaak"));
-      await user.click(screen.getByText("toggle_off"));
+      await user.click(
+        screen.getByRole("button", {
+          name: "zoeken.filter.omkeren: zoeken.filter.type",
+          pressed: false,
+        }),
+      );
 
       expect(filter).toEqual({ values: ["TAAK"] });
     });
@@ -202,11 +207,21 @@ describe(MultiFacetFilterComponent.name, () => {
     it("switches the toggle on and off", async () => {
       await setup();
 
-      await user.click(screen.getByText("toggle_off"));
+      await user.click(
+        screen.getByRole("button", {
+          name: "zoeken.filter.omkeren: zoeken.filter.type",
+          pressed: false,
+        }),
+      );
 
       expect(screen.getByText("toggle_on")).toBeVisible();
 
-      await user.click(screen.getByText("toggle_on"));
+      await user.click(
+        screen.getByRole("button", {
+          name: "zoeken.filter.omkeren: zoeken.filter.type",
+          pressed: true,
+        }),
+      );
 
       expect(screen.getByText("toggle_off")).toBeVisible();
     });
@@ -214,7 +229,12 @@ describe(MultiFacetFilterComponent.name, () => {
     it("emits the inverted filter when an optie is checked", async () => {
       await setup({ filter: { values: ["ZAAK"] } });
 
-      await user.click(screen.getByText("toggle_off"));
+      await user.click(
+        screen.getByRole("button", {
+          name: "zoeken.filter.omkeren: zoeken.filter.type",
+          pressed: false,
+        }),
+      );
 
       expect(changed).toHaveBeenCalledTimes(1);
       expect(changed).toHaveBeenCalledWith({ values: ["ZAAK"], inverse: true });
@@ -223,7 +243,12 @@ describe(MultiFacetFilterComponent.name, () => {
     it("emits the filter as not inverted when an inverted filter is toggled", async () => {
       await setup({ filter: { values: ["ZAAK"], inverse: true } });
 
-      await user.click(screen.getByText("toggle_on"));
+      await user.click(
+        screen.getByRole("button", {
+          name: "zoeken.filter.omkeren: zoeken.filter.type",
+          pressed: true,
+        }),
+      );
 
       expect(changed).toHaveBeenCalledWith({
         values: ["ZAAK"],
@@ -234,7 +259,12 @@ describe(MultiFacetFilterComponent.name, () => {
     it("does not emit when no optie is checked", async () => {
       await setup();
 
-      await user.click(screen.getByText("toggle_off"));
+      await user.click(
+        screen.getByRole("button", {
+          name: "zoeken.filter.omkeren: zoeken.filter.type",
+          pressed: false,
+        }),
+      );
 
       expect(changed).not.toHaveBeenCalled();
     });

@@ -65,6 +65,12 @@ describe(ZacRadio.name, () => {
       expect(form.controls.choice.value).toBe(optionB);
     });
 
+    it("names the group after its label", async () => {
+      await renderRadio();
+
+      expect(screen.getByRole("radiogroup")).toHaveAccessibleName("Choice");
+    });
+
     it("renders one radio button per option", async () => {
       await renderRadio();
 

@@ -86,21 +86,28 @@
   </button>
   <mat-menu #filterMenu="matMenu" class="filter-menu" xPosition="before">
     @for (value of zoekopdrachten(); track value) {
-      <button
-        type="button"
-        mat-menu-item
-        id="selecteerZoekopdracht"
-        (click)="setActief(value)"
-      >
-        <zac-read-more [text]="value.naam" [maxLength]="75" />
-        <mat-icon
-          matSuffix
+      <div class="flex-row">
+        <button
+          type="button"
+          mat-menu-item
+          id="selecteerZoekopdracht"
+          class="flex-1"
+          (click)="setActief(value)"
+        >
+          <zac-read-more [text]="value.naam" [maxLength]="75" />
+        </button>
+        <button
+          type="button"
+          mat-menu-item
           id="deleteZoekopdracht"
+          class="delete-zoekopdracht"
+          [attr.aria-label]="`${('actie.zoekopdracht.verwijderen' | translate)}: ${value.naam}`"
           [title]="'actie.zoekopdracht.verwijderen' | translate"
           (click)="deleteZoekopdracht($event, value)"
-          >delete
-        </mat-icon>
-      </button>
+        >
+          <mat-icon>delete</mat-icon>
+        </button>
+      </div>
     }
   </mat-menu>
 </div>

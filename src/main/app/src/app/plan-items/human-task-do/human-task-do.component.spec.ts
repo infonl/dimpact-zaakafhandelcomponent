@@ -7,7 +7,7 @@ import { HttpTestingController } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
-import { render, screen, waitFor, within } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { of } from "rxjs";
 import { fromPartial } from "src/test-helpers";
@@ -185,7 +185,7 @@ describe("HumanTaskDoComponent", () => {
     it("should close the side nav when the user closes the panel", async () => {
       const { user } = await renderPanel({ planItem: humanTaskPlanItem });
 
-      await user.click(within(screen.getByRole("heading")).getByRole("button"));
+      await user.click(screen.getByRole("button", { name: "actie.sluiten" }));
 
       expect(sideNav.close).toHaveBeenCalledTimes(1);
     });

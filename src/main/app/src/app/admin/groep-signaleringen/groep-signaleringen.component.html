@@ -23,6 +23,7 @@
         <mat-form-field appearance="fill" class="full-width">
           <mat-select
             [placeholder]="'groep.kies' | translate"
+            [aria-label]="'groep' | translate"
             (selectionChange)="laadSignaleringSettings($event.value)"
           >
             @for (groep of groepenQuery.data() ?? []; track groep.id) {

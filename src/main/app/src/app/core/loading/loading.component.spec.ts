@@ -14,7 +14,7 @@ import { Progress, UtilService } from "../service/util.service";
 import { LoadingComponent } from "./loading.component";
 
 describe(LoadingComponent.name, () => {
-  const progressBar = () => screen.getByRole("progressbar");
+  const progressBar = () => screen.getByRole("progressbar", { hidden: true });
 
   async function progressBarHasMode(mode: string) {
     await waitFor(() => expect(progressBar()).toHaveAttribute("mode", mode));
@@ -40,6 +40,12 @@ describe(LoadingComponent.name, () => {
 
     expect(progressBar()).toHaveAttribute("mode", "determinate");
     expect(progressBar()).toHaveAttribute("aria-valuenow", "100");
+  });
+
+  it("hides the idle bar from screen readers, because nothing is in progress", async () => {
+    await renderIdle();
+
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
   describe("while the router navigates", () => {

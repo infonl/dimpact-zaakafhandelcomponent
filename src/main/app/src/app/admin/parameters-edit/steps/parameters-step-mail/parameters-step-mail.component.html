@@ -34,7 +34,7 @@
   }
   <mat-card>
     <mat-card-header>
-      <mat-card-title>
+      <mat-card-title role="heading" aria-level="2">
         {{ "gegevens.mail.afzenders" | translate }}
       </mat-card-title>
     </mat-card-header>
@@ -161,7 +161,7 @@
   @if (enabled()?.mailtemplateKoppelingen) {
     <mat-card>
       <mat-card-header>
-        <mat-card-title>
+        <mat-card-title role="heading" aria-level="2">
           {{ "gegevens.mail.templates" | translate }}
         </mat-card-title>
       </mat-card-header>
@@ -191,7 +191,7 @@
   }
   <mat-card>
     <mat-card-header class="mb-2">
-      <mat-card-title>
+      <mat-card-title role="heading" aria-level="2">
         <zac-toggle
           label="gegevens.mail.ontvangstbevestiging"
           labelPosition="before"

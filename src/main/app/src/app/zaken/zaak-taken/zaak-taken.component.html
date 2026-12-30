@@ -5,7 +5,9 @@
 
 <mat-card class="flex-grow-1">
   <mat-card-header class="flex-row space-between items-center">
-    <mat-card-title>{{ "taken" | translate }}</mat-card-title>
+    <mat-card-title role="heading" aria-level="2">{{
+      "taken" | translate
+    }}</mat-card-title>
     <mat-slide-toggle
       color="primary"
       [formControl]="toonAfgerondeTaken"
@@ -24,19 +26,21 @@
       >
         <ng-container matColumnDef="collapse">
           <th *matHeaderCellDef mat-header-cell>
-            @if (allTakenExpanded()) {
-              <mat-icon
-                [attr.aria-label]="'actie.alles.inklappen' | translate"
-                (click)="expandTaken(false)"
-                >expand_less
-              </mat-icon>
-            } @else {
-              <mat-icon
-                [attr.aria-label]="'actie.alles.uitklappen' | translate"
-                (click)="expandTaken(true)"
-                >expand_more
-              </mat-icon>
-            }
+            <button
+              type="button"
+              class="icon-only-button"
+              [attr.aria-label]="
+                (allTakenExpanded()
+                  ? 'actie.alles.inklappen'
+                  : 'actie.alles.uitklappen'
+                ) | translate
+              "
+              (click)="expandTaken(!allTakenExpanded())"
+            >
+              <mat-icon>{{
+                allTakenExpanded() ? "expand_less" : "expand_more"
+              }}</mat-icon>
+            </button>
           </th>
         </ng-container>
         <ng-container matColumnDef="naam">

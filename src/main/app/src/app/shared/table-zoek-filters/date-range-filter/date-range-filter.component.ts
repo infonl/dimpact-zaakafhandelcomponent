@@ -13,6 +13,7 @@ import {
   untracked,
 } from "@angular/core";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
+import { MatIconButton } from "@angular/material/button";
 import { MatDatepickerModule } from "@angular/material/datepicker";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatIconModule } from "@angular/material/icon";
@@ -32,6 +33,7 @@ import { GeneratedType } from "../../utils/generated-types";
     ReactiveFormsModule,
     MatFormFieldModule,
     MatDatepickerModule,
+    MatIconButton,
     MatIconModule,
     TranslatePipe,
     CapitalizeFirstLetterPipe,

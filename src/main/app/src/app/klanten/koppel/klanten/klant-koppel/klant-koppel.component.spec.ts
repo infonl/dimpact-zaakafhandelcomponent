@@ -6,7 +6,7 @@
 import { Component, input, output } from "@angular/core";
 import { MatDrawer } from "@angular/material/sidenav";
 import { provideTranslateService } from "@ngx-translate/core";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
@@ -129,7 +129,7 @@ describe(KlantKoppelComponent.name, () => {
     it("closes the side navigation with the close button in the heading", async () => {
       const { sideNav, user } = await renderKlantKoppel({ allowPersoon: true });
 
-      await user.click(within(heading()).getByRole("button"));
+      await user.click(screen.getByRole("button", { name: "actie.sluiten" }));
 
       expect(sideNav.close).toHaveBeenCalled();
     });

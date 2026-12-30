@@ -12,6 +12,7 @@ import {
   untracked,
 } from "@angular/core";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
+import { MatIconButton } from "@angular/material/button";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatIconModule } from "@angular/material/icon";
 import { MatInputModule } from "@angular/material/input";
@@ -23,6 +24,7 @@ import { TranslatePipe } from "@ngx-translate/core";
     ReactiveFormsModule,
     MatFormFieldModule,
     MatInputModule,
+    MatIconButton,
     MatIconModule,
     TranslatePipe,
   ],
@@ -33,7 +35,7 @@ import { TranslatePipe } from "@ngx-translate/core";
 export class TekstFilterComponent {
   protected formControl = new FormControl<string | undefined>(undefined);
   readonly value = model<string | null>();
-  readonly label = input<string>();
+  readonly label = input.required<string>();
   readonly changed = output<string>();
 
   constructor() {

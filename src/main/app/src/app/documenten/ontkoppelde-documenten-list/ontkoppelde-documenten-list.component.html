@@ -55,6 +55,7 @@
           <ng-container matColumnDef="titel_filter">
             <th *matHeaderCellDef mat-header-cell>
               <zac-tekst-filter
+                label="titel"
                 [(value)]="listParameters.titel"
                 (changed)="filtersChanged()"
               />
@@ -72,6 +73,7 @@
           <ng-container matColumnDef="zaakID_filter">
             <th *matHeaderCellDef mat-header-cell>
               <zac-tekst-filter
+                label="zaak"
                 [(value)]="listParameters.zaakID"
                 (changed)="filtersChanged()"
               />
@@ -82,6 +84,7 @@
               <mat-form-field subscriptSizing="dynamic">
                 <mat-select
                   id="ontkoppeldDoor_filter"
+                  [aria-label]="'ontkoppeld-door' | translate"
                   [compareWith]="compareUser"
                   [placeholder]="'filter.alle' | translate"
                   [(value)]="listParameters.ontkoppeldDoor"
@@ -107,6 +110,7 @@
           <ng-container matColumnDef="reden_filter">
             <th *matHeaderCellDef mat-header-cell>
               <zac-tekst-filter
+                label="reden"
                 [(value)]="listParameters.reden"
                 (changed)="filtersChanged()"
               />

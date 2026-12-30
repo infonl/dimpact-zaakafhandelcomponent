@@ -51,7 +51,7 @@ describe(ZaakspecifiekeAutorisatieOpheffenDialogComponent.name, () => {
 
     await userEvent
       .setup()
-      .click(screen.getByRole("button", { name: "actie.sluiten" }));
+      .click(screen.getAllByRole("button", { name: "actie.sluiten" })[1]);
 
     expect(dialogRef.close).toHaveBeenCalledWith(false);
   });

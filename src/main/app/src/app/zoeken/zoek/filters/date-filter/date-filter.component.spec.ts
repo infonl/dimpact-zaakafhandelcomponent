@@ -102,7 +102,9 @@ describe(DateFilterComponent.name, () => {
     it("offers to clear a filled field and to pick a date for an empty field", async () => {
       await setup({ range: { from: JANUARY_15 } });
 
-      expect(screen.getAllByText("clear")).toHaveLength(1);
+      expect(
+        screen.getAllByRole("button", { name: "actie.wissen.aria-label" }),
+      ).toHaveLength(1);
       expect(
         screen.getAllByRole("button", { name: "Open calendar" }),
       ).toHaveLength(1);
@@ -207,7 +209,9 @@ describe(DateFilterComponent.name, () => {
     it("emits the range without the start date when that date is cleared", async () => {
       await setup({ range: { from: JANUARY_15, through: MARCH_31 } });
 
-      await user.click(screen.getAllByText("clear")[0]);
+      await user.click(
+        screen.getAllByRole("button", { name: "actie.wissen.aria-label" })[0],
+      );
 
       expect(changed).toHaveBeenCalledTimes(1);
       expect(changed).toHaveBeenCalledWith({
@@ -220,7 +224,9 @@ describe(DateFilterComponent.name, () => {
     it("collapses when its only date is cleared", async () => {
       await setup({ range: { from: JANUARY_15 } });
 
-      await user.click(screen.getByText("clear"));
+      await user.click(
+        screen.getByRole("button", { name: "actie.wissen.aria-label" }),
+      );
 
       expect(panelHeader()).toHaveAttribute("aria-expanded", "false");
     });
@@ -230,7 +236,9 @@ describe(DateFilterComponent.name, () => {
       await user.click(panelHeader());
       await typeDate(vanField(), TYPED_JUNE_1);
 
-      await user.click(screen.getByText("clear"));
+      await user.click(
+        screen.getByRole("button", { name: "actie.wissen.aria-label" }),
+      );
 
       expect(changed).toHaveBeenLastCalledWith({
         from: undefined,

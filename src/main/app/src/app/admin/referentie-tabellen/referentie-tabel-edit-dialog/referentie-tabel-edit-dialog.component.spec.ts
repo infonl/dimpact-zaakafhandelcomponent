@@ -17,7 +17,7 @@ import { TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../../setupJest";
@@ -83,7 +83,7 @@ describe(ReferentieTabelEditDialogComponent.name, () => {
   it("closes with false from the close button in the title bar", async () => {
     const { user, dialogRef } = await setup();
 
-    await user.click(within(screen.getByRole("heading")).getByRole("button"));
+    await user.click(screen.getByRole("button", { name: "actie.sluiten" }));
 
     expect(dialogRef.close).toHaveBeenCalledWith(false);
   });

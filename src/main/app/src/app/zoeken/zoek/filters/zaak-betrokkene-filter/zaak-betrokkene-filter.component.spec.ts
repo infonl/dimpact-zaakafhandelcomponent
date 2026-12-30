@@ -281,7 +281,9 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
     it("opens the klant search dialog", async () => {
       await setup(makeZoekParameters());
 
-      await user.click(screen.getByText("person"));
+      await user.click(
+        screen.getByRole("button", { name: "actie.zoeken.betrokkene" }),
+      );
 
       expect(dialogOpen).toHaveBeenCalledWith(KlantZoekDialog, {
         minWidth: "750px",
@@ -292,14 +294,18 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
     it("marks the search icon active while the dialog is open", async () => {
       await setup(makeZoekParameters());
 
-      await user.click(screen.getByText("person"));
+      await user.click(
+        screen.getByRole("button", { name: "actie.zoeken.betrokkene" }),
+      );
 
       expect(screen.getByText("person")).toHaveClass("active");
     });
 
     it("no longer marks the search icon active after the dialog closes", async () => {
       await setup(makeZoekParameters());
-      await user.click(screen.getByText("person"));
+      await user.click(
+        screen.getByRole("button", { name: "actie.zoeken.betrokkene" }),
+      );
 
       await closeDialogWith(fromPartial<Klant>({ bsn: "fakeBsn" }));
 
@@ -311,7 +317,9 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
         [ZoekVeld.ZAAK_BETROKKENE_ADVISEUR]: "fakeOldId",
       });
       await setup(zoekparameters);
-      await user.click(screen.getByText("person"));
+      await user.click(
+        screen.getByRole("button", { name: "actie.zoeken.betrokkene" }),
+      );
 
       await closeDialogWith(fromPartial<Klant>({ bsn: "fakeBsn" }));
 
@@ -345,7 +353,9 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
         await setup(
           makeZoekParameters({ [ZoekVeld.ZAAK_INITIATOR]: "fakeOldId" }),
         );
-        await user.click(screen.getByText("person"));
+        await user.click(
+          screen.getByRole("button", { name: "actie.zoeken.betrokkene" }),
+        );
 
         await closeDialogWith(fromPartial<Klant>(klant));
 
@@ -358,7 +368,9 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
         [ZoekVeld.ZAAK_INITIATOR]: "fakeOldId",
       });
       await setup(zoekparameters);
-      await user.click(screen.getByText("person"));
+      await user.click(
+        screen.getByRole("button", { name: "actie.zoeken.betrokkene" }),
+      );
 
       await closeDialogWith(undefined);
 
@@ -372,7 +384,9 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
     it("emits changed after the dialog closes even when the zoekparameters have no zoeken", async () => {
       const zoekparameters = makeZoekParameters(null);
       await setup(zoekparameters);
-      await user.click(screen.getByText("person"));
+      await user.click(
+        screen.getByRole("button", { name: "actie.zoeken.betrokkene" }),
+      );
 
       await closeDialogWith(fromPartial<Klant>({ bsn: "fakeBsn" }));
 

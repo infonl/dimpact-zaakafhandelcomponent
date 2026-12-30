@@ -3,7 +3,7 @@
   ~ SPDX-License-Identifier: EUPL-1.2+
   -->
 
-<mat-toolbar role="heading" class="gap-16">
+<mat-toolbar class="gap-16">
   <mat-icon>folder_copy</mat-icon>
   <h3 class="flex-grow-1">
     {{
@@ -13,7 +13,12 @@
       ) | translate
     }}
   </h3>
-  <button type="button" mat-icon-button (click)="sideNav().close()">
+  <button
+    type="button"
+    mat-icon-button
+    [attr.aria-label]="'actie.sluiten' | translate"
+    (click)="sideNav().close()"
+  >
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>
@@ -51,31 +56,32 @@
 >
   @if (isFormControl(control)) {
     <zac-input class="col-12" [form]="parentForm" [key]="controlName">
-      <mat-label>
-        {{ controlName }}
-        <mat-icon
-          class="copy-icon"
-          outlined
-          matTooltipClass="tooltip-wide"
-          [class.copy-icon--sm]="(control.value ?? '') === ''"
-          [cdkCopyToClipboard]="controlName"
-          [matTooltip]="`${('action.copy-text' | translate)}: ${controlName}`"
-          >content_copy</mat-icon
-        >
-      </mat-label>
+      <mat-label>{{ controlName }}</mat-label>
+      <button
+        type="button"
+        mat-icon-button
+        matTooltipClass="tooltip-wide"
+        [attr.aria-label]="`${('action.copy-text' | translate)}: ${controlName}`"
+        [cdkCopyToClipboard]="controlName"
+        [matTooltip]="`${('action.copy-text' | translate)}: ${controlName}`"
+      >
+        <mat-icon outlined>content_copy</mat-icon>
+      </button>
     </zac-input>
   } @else if (isFormGroup(control)) {
     <div class="col-12">
       <mat-label class="font-weight-bold">
         {{ controlName }}
-        <mat-icon
-          class="copy-icon"
-          outlined
+        <button
+          type="button"
+          class="icon-only-button"
           matTooltipClass="tooltip-wide"
+          [attr.aria-label]="`${('action.copy-text' | translate)}: ${controlName}`"
           [cdkCopyToClipboard]="controlName"
           [matTooltip]="`${('action.copy-text' | translate)}: ${controlName}`"
-          >content_copy</mat-icon
         >
+          <mat-icon outlined class="copy-icon">content_copy</mat-icon>
+        </button>
       </mat-label>
       <div class="row mt-2" [formGroup]="control">
         @for (item of control.controls | keyvalue; track item.key) {
@@ -96,14 +102,18 @@
     <div class="col-12 p-3">
       <mat-label class="font-weight-bold readonly-label">
         {{ controlName }}
-        <mat-icon
-          class="copy-icon copy-icon--sm"
-          outlined
+        <button
+          type="button"
+          class="icon-only-button"
           matTooltipClass="tooltip-wide"
+          [attr.aria-label]="`${('action.copy-text' | translate)}: ${controlName}`"
           [cdkCopyToClipboard]="controlName"
           [matTooltip]="`${('action.copy-text' | translate)}: ${controlName}`"
-          >content_copy</mat-icon
         >
+          <mat-icon outlined class="copy-icon copy-icon--sm"
+            >content_copy</mat-icon
+          >
+        </button>
       </mat-label>
       <div [formGroup]="parentForm">
         <div class="row p-3" [formArrayName]="controlName">

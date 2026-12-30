@@ -17,7 +17,7 @@ import { TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
-import { render, screen, waitFor, within } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../../../setupJest";
@@ -71,10 +71,10 @@ describe(ReferentieTabelValueDialogComponent.name, () => {
   it("shows the add title and icon and an empty value when no value is passed", async () => {
     await setup({ tabel });
 
-    const heading = screen.getByRole("heading", {
-      name: "referentietabel.waarde-toevoegen",
-    });
-    expect(heading).toHaveTextContent("add_circle");
+    expect(
+      screen.getByRole("heading", { name: "referentietabel.waarde-toevoegen" }),
+    ).toBeVisible();
+    expect(screen.getByText("add_circle")).toBeVisible();
     expect(valueField()).toHaveValue("");
   });
 
@@ -100,7 +100,7 @@ describe(ReferentieTabelValueDialogComponent.name, () => {
   it("closes with false from the close button in the title bar", async () => {
     const { user, dialogRef } = await setup({ tabel });
 
-    await user.click(within(screen.getByRole("heading")).getByRole("button"));
+    await user.click(screen.getByRole("button", { name: "actie.sluiten" }));
 
     expect(dialogRef.close).toHaveBeenCalledWith(false);
   });

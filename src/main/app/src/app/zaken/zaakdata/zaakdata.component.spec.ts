@@ -82,7 +82,11 @@ describe(ZaakdataComponent.name, () => {
 
   it("has no save/cancel buttons", async () => {
     await setup();
-    expect(screen.getByRole("button")).toHaveTextContent("close");
+    const buttons = screen.getAllByRole("button", {
+      name: /^(?!action.copy-text)/,
+    });
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]).toHaveAccessibleName("actie.sluiten");
   });
 
   describe("when the zaak reloads while the panel is open", () => {
@@ -94,7 +98,7 @@ describe(ZaakdataComponent.name, () => {
       await reload(makeZaak({ zaakdata: { zaakBehandelaar: "user2" } }));
 
       expect(
-        screen.getByRole("textbox", { name: /zaakBehandelaar/ }),
+        screen.getByRole("textbox", { name: "zaakBehandelaar" }),
       ).toHaveValue("user2");
     });
 
@@ -110,7 +114,7 @@ describe(ZaakdataComponent.name, () => {
       );
 
       expect(
-        screen.getByRole("textbox", { name: /zaakBehandelaar/ }),
+        screen.getByRole("textbox", { name: "zaakBehandelaar" }),
       ).toHaveValue("user1");
     });
 
@@ -124,7 +128,7 @@ describe(ZaakdataComponent.name, () => {
       await reload(makeZaak({ zaakdata: { zaakGroep: "group1" } }));
 
       expect(
-        screen.queryByRole("textbox", { name: /zaakBehandelaar/ }),
+        screen.queryByRole("textbox", { name: "zaakBehandelaar" }),
       ).not.toBeInTheDocument();
     });
   });
@@ -136,21 +140,10 @@ describe(ZaakdataComponent.name, () => {
       );
       const clipboard = TestBed.inject(Clipboard);
       jest.spyOn(clipboard, "copy");
-      await user.click(screen.getByText("content_copy"));
-      expect(clipboard.copy).toHaveBeenCalledWith("myField");
-    });
-
-    it("applies copy-icon--sm class only when control value is null/undefined/empty string", async () => {
-      await setup(
-        makeZaak({
-          zaakdata: { emptyField: "", filledField: "hello", zeroField: 0 },
-        }),
+      await user.click(
+        screen.getByRole("button", { name: "action.copy-text: myField" }),
       );
-      const [emptyFieldIcon, filledFieldIcon, zeroFieldIcon] =
-        screen.getAllByText("content_copy");
-      expect(emptyFieldIcon).toHaveClass("copy-icon--sm");
-      expect(filledFieldIcon).not.toHaveClass("copy-icon--sm");
-      expect(zeroFieldIcon).not.toHaveClass("copy-icon--sm");
+      expect(clipboard.copy).toHaveBeenCalledWith("myField");
     });
   });
 });

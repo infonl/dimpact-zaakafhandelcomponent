@@ -4,7 +4,7 @@
   -->
 
 <mat-card>
-  <mat-card-title>{{
+  <mat-card-title role="heading" aria-level="2">{{
     "zoeken.filter.zaak-betrokkene" | translate
   }}</mat-card-title>
   <mat-card-content class="zaak-betrokkene-filter">
@@ -32,9 +32,16 @@
         (blur)="idChanged()"
         (keyup.enter)="idChanged()"
       />
-      <mat-icon matSuffix [class.active]="dialogOpen()" (click)="openDialog()"
-        >person</mat-icon
+      <button
+        type="button"
+        mat-icon-button
+        matSuffix
+        aria-haspopup="dialog"
+        [attr.aria-label]="'actie.zoeken.betrokkene' | translate"
+        (click)="openDialog()"
       >
+        <mat-icon [class.active]="dialogOpen()">person</mat-icon>
+      </button>
     </mat-form-field>
   </mat-card-content>
 </mat-card>

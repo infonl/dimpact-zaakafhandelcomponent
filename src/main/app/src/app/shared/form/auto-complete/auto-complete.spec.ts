@@ -74,10 +74,11 @@ describe(ZacAutoComplete.name, () => {
       expect(combobox()).toHaveAttribute("type", "text");
     });
 
-    it("should show search icon button when no value is set", async () => {
+    it("should show a search icon that is not a button when no value is set", async () => {
       await renderAutoComplete();
 
-      expect(screen.getByRole("button")).toHaveTextContent("search");
+      expect(screen.getByText("search")).toBeVisible();
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
     });
   });
 
@@ -137,7 +138,7 @@ describe(ZacAutoComplete.name, () => {
     it("should not show clear button when no value is set", async () => {
       await renderAutoComplete({ optionDisplayValue: "name" });
 
-      expect(screen.getByRole("button")).not.toHaveTextContent("clear");
+      expect(screen.queryByText("clear")).not.toBeInTheDocument();
     });
   });
 

@@ -289,10 +289,7 @@ describe(BagZoekComponent.name, () => {
   it("closes the side nav from the header", async () => {
     await setup({ onBagObject: jest.fn() });
 
-    const [header] = screen.getAllByRole("heading", {
-      name: "actie.bag-object.koppelen",
-    });
-    await user.click(within(header).getByRole("button"));
+    await user.click(screen.getByRole("button", { name: "actie.sluiten" }));
 
     expect(sideNav.close).toHaveBeenCalledTimes(1);
   });

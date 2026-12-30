@@ -217,21 +217,19 @@ describe(InformatieObjectLinkComponent.name, () => {
   it("shows the koppelen action with a link icon in its toolbar", async () => {
     await setup();
 
-    expect(within(toolbar()).getByText("link")).toBeInTheDocument();
+    expect(screen.getByText("link")).toBeInTheDocument();
   });
 
   it("shows the verplaatsen action with a move icon in its toolbar", async () => {
     await setup(detachedDocument, "actie.document.verplaatsen");
 
-    expect(
-      within(toolbar("actie.document.verplaatsen")).getByText("move_item"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("move_item")).toBeInTheDocument();
   });
 
   it("closes the side nav from its toolbar", async () => {
     await setup();
 
-    await user.click(within(toolbar()).getByRole("button"));
+    await user.click(screen.getByRole("button", { name: "actie.sluiten" }));
 
     expect(sideNav.close).toHaveBeenCalled();
   });

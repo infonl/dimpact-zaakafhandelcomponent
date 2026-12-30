@@ -80,9 +80,8 @@ describe(ConfirmDialogComponent.name, () => {
         }),
       );
 
-      const heading = screen.getByRole("heading");
-      expect(heading).toHaveTextContent("my.title.key");
-      expect(heading).toHaveTextContent("delete");
+      expect(screen.getByRole("heading")).toHaveTextContent("my.title.key");
+      expect(screen.getByText("delete")).toBeVisible();
       expect(
         screen.getByRole("button", { name: "actie.verwijderen" }),
       ).toBeVisible();
@@ -96,7 +95,7 @@ describe(ConfirmDialogComponent.name, () => {
     it("X button closes the dialog with false", async () => {
       const { mockDialogRef } = await setup(new ConfirmDialogData("msg.key"));
       const user = userEvent.setup();
-      await user.click(within(screen.getByRole("heading")).getByRole("button"));
+      await user.click(screen.getByRole("button", { name: "actie.sluiten" }));
       expect(mockDialogRef.close).toHaveBeenCalledWith(false);
     });
 

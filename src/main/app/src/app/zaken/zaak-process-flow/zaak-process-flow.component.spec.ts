@@ -31,8 +31,7 @@ describe(ZaakProcessFlowComponent.name, () => {
     return { close, user: userEvent.setup() };
   };
 
-  const findButton = (tooltip: string) =>
-    screen.findByRole("button", { description: tooltip });
+  const findButton = (name: string) => screen.findByRole("button", { name });
 
   const getImage = (): HTMLImageElement =>
     screen.getByRole("img", { name: "Test Process - versie 3" });

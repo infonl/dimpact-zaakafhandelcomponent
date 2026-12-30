@@ -5,7 +5,7 @@
 
 import { expect, type Page } from "@playwright/test";
 import { Then, When } from "../../fixtures";
-import { confirmDialog, findDialog } from "../../screens/dialog";
+import { findDialog } from "../../screens/dialog";
 import { WRITE_TIMEOUT_MILLISECONDS } from "../../screens/timeouts";
 import { zaakPage } from "../../screens/zaak";
 import { SEED } from "../seed";
@@ -63,7 +63,8 @@ Then(
     await expect(fout).toContainText(
       "Deze deelzaken moeten eerst afgesloten worden voordat de zaak afgesloten kan worden.",
     );
-    await confirmDialog(fout, "Sluiten");
+    await fout.getByText("Sluiten", { exact: true }).click();
+    await expect(fout).toBeHidden();
   },
 );
 

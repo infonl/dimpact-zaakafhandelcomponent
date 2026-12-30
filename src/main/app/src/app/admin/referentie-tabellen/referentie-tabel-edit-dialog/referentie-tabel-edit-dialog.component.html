@@ -3,12 +3,17 @@
   ~ SPDX-License-Identifier: EUPL-1.2+
   -->
 
-<mat-toolbar role="heading" class="gap-16" mat-dialog-title>
+<mat-toolbar class="gap-16">
   <mat-icon>table_view</mat-icon>
-  <span class="flex-grow-1">{{
+  <span mat-dialog-title role="heading" aria-level="2" class="flex-grow-1">{{
     "referentietabel.wijzigen.titel" | translate
   }}</span>
-  <button type="button" mat-icon-button (click)="close()">
+  <button
+    type="button"
+    mat-icon-button
+    [attr.aria-label]="'actie.sluiten' | translate"
+    (click)="close()"
+  >
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>

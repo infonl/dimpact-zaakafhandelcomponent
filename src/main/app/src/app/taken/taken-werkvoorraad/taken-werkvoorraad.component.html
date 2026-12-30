@@ -240,6 +240,7 @@
     <ng-container matColumnDef="zaakOmschrijving_filter">
       <th *matHeaderCellDef mat-header-cell>
         <zac-tekst-filter
+          label="zaak-omschrijving"
           [value]="dataSource.zoekParameters.zoeken.ZAAK_OMSCHRIJVING"
           (changed)="
             dataSource.zoekParameters.zoeken.ZAAK_OMSCHRIJVING = $event;
@@ -260,6 +261,7 @@
     <ng-container matColumnDef="zaakToelichting_filter">
       <th *matHeaderCellDef mat-header-cell>
         <zac-tekst-filter
+          label="zaak-toelichting"
           [value]="dataSource.zoekParameters.zoeken.ZAAK_TOELICHTING"
           (changed)="
             dataSource.zoekParameters.zoeken.ZAAK_TOELICHTING = $event;
@@ -280,6 +282,7 @@
     <ng-container matColumnDef="toelichting_filter">
       <th *matHeaderCellDef mat-header-cell>
         <zac-tekst-filter
+          label="toelichting"
           [value]="dataSource.zoekParameters.zoeken.TAAK_TOELICHTING"
           (changed)="
             dataSource.zoekParameters.zoeken.TAAK_TOELICHTING = $event;

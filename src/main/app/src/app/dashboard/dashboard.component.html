@@ -70,7 +70,7 @@
             @if (card) {
               <mat-card-header>
                 <mat-card-title-group>
-                  <mat-card-title>
+                  <mat-card-title role="heading" aria-level="2">
                     {{ `dashboard.card.${card.id}` | zacI18nKey | translate }}
                     @if (card.signaleringType) {
                       <mat-icon

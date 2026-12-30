@@ -18,7 +18,7 @@
         @if (woonplaats(); as woonplaats) {
           <mat-card>
             <mat-card-header>
-              <mat-card-title>{{
+              <mat-card-title role="heading" aria-level="2">{{
                 "objecttype.woonplaats" | translate
               }}</mat-card-title>
               @if (woonplaats.omschrijving) {
@@ -37,7 +37,7 @@
         @if (pand(); as pand) {
           <mat-card>
             <mat-card-header>
-              <mat-card-title>{{
+              <mat-card-title role="heading" aria-level="2">{{
                 "objecttype.pand" | translate
               }}</mat-card-title>
               @if (pand.omschrijving) {

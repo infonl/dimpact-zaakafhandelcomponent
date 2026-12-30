@@ -3,13 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import {
-  Component,
-  computed,
-  input,
-  numberAttribute,
-  output,
-} from "@angular/core";
+import { Component, computed, input, numberAttribute } from "@angular/core";
 import { FormControl } from "@angular/forms";
 import { MatIconModule } from "@angular/material/icon";
 import { TranslatePipe } from "@ngx-translate/core";
@@ -35,7 +29,6 @@ export class StaticTextComponent<
   readonly maxLength = input<number | undefined, unknown>(undefined, {
     transform: numberAttribute,
   });
-  readonly iconClicked = output();
 
   protected readonly showIcon = computed(() =>
     Boolean(this.icon()?.showIcon(new FormControl(this.value()))),

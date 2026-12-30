@@ -32,6 +32,7 @@
             <ng-container matColumnDef="valide_filter">
               <th *matHeaderCellDef mat-header-cell>
                 <zac-toggle-filter
+                  label="valide"
                   unCheckedIcon="error"
                   [selected]="filterParameters().valide"
                   (changed)="applyFilter({ event: $event, filter: 'valide' })"
@@ -43,6 +44,7 @@
                 <mat-form-field subscriptSizing="dynamic">
                   <mat-select
                     id="zaaktype_filter"
+                    [aria-label]="'zaaktype' | translate"
                     [compareWith]="compareZaaktype"
                     [value]="filterParameters().zaaktype"
                     [placeholder]="'filter.alle' | translate"
@@ -68,6 +70,7 @@
                 <mat-form-field subscriptSizing="dynamic">
                   <mat-select
                     id="processDefinition_filter"
+                    [aria-label]="'procesmodel' | translate"
                     [compareWith]="compareProcessDefinition"
                     [value]="filterParameters().processDefinition"
                     [placeholder]="'filter.alle' | translate"
@@ -92,6 +95,7 @@
             <ng-container matColumnDef="geldig_filter">
               <th *matHeaderCellDef mat-header-cell>
                 <zac-toggle-filter
+                  label="geldig"
                   [selected]="filterParameters().geldig"
                   (changed)="applyFilter({ event: $event, filter: 'geldig' })"
                 />

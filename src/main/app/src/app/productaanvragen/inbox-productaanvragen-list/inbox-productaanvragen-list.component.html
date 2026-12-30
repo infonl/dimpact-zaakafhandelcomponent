@@ -30,6 +30,7 @@
       <ng-container matColumnDef="initiator_filter">
         <th *matHeaderCellDef mat-header-cell>
           <zac-tekst-filter
+            label="initiator"
             [value]="listParameters().initiatorID"
             (changed)="filtersChanged({ initiatorID: $event })"
           />
@@ -40,6 +41,7 @@
           <mat-form-field subscriptSizing="dynamic">
             <mat-select
               id="type_filter"
+              [aria-label]="'type' | translate"
               [placeholder]="'filter.alle' | translate"
               [value]="listParameters().type"
               (selectionChange)="filtersChanged({ type: $event.value })"

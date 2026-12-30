@@ -3,11 +3,11 @@
   ~ SPDX-License-Identifier: EUPL-1.2+
   -->
 
-<mat-toolbar role="heading" class="gap-16">
+<mat-toolbar class="gap-16">
   <mat-icon>sticky_note_2</mat-icon>
-  <h3 class="flex-grow-1">
+  <span role="heading" aria-level="2" class="flex-grow-1">
     {{ "notities" | translate }}{{ aantalNotitiesSuffix() }}
-  </h3>
+  </span>
   <button
     type="button"
     mat-icon-button
@@ -26,7 +26,7 @@
         <div
           class="flex-row justify-content-between align-items-baseline full-width"
         >
-          <mat-card-title>
+          <mat-card-title role="heading" aria-level="3">
             {{ notitie.voornaamAchternaamMedewerker }}
           </mat-card-title>
           <mat-card-subtitle class="notitie-subtitle">

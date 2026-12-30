@@ -11,6 +11,7 @@ import {
   output,
   signal,
 } from "@angular/core";
+import { MatIconButton } from "@angular/material/button";
 import { MatCardModule } from "@angular/material/card";
 import { MatDialog, MatDialogModule } from "@angular/material/dialog";
 import { MatFormFieldModule } from "@angular/material/form-field";
@@ -57,6 +58,7 @@ const ROLTYPEN = [
     MatCardModule,
     MatDialogModule,
     MatFormFieldModule,
+    MatIconButton,
     MatIconModule,
     MatInputModule,
     MatSelectModule,

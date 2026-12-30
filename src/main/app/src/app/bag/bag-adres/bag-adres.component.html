@@ -6,7 +6,9 @@
 @let bagAdres = adres();
 <mat-card>
   <mat-card-header>
-    <mat-card-title>{{ "objecttype.adres" | translate }}</mat-card-title>
+    <mat-card-title role="heading" aria-level="2">{{
+      "objecttype.adres" | translate
+    }}</mat-card-title>
     @if (bagAdres.omschrijving) {
       <mat-card-subtitle>{{ bagAdres.omschrijving }}</mat-card-subtitle>
     }

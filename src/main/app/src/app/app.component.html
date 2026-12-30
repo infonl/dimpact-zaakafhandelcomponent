@@ -9,7 +9,10 @@
       <zac-zoeken [zoekenSideNav]="zoekenSideNav" />
     } @placeholder {
       <div class="side-nav-container">
-        <mat-progress-bar mode="query" />
+        <mat-progress-bar
+          mode="query"
+          [attr.aria-label]="'msg.loading' | translate"
+        />
       </div>
     }
   </mat-sidenav>

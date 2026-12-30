@@ -651,6 +651,16 @@ mat-hint {
   content: none;
 }
 
+.mat-mdc-dialog-container .mat-toolbar:has(.mat-mdc-dialog-title) {
+  padding: 0 24px;
+}
+
+.mat-mdc-dialog-container .mat-toolbar .mat-mdc-dialog-title {
+  flex-shrink: 1;
+  margin: 0;
+  padding: 0;
+}
+
 h1 {
   font-size: 18px;
   font-weight: 600;
@@ -750,4 +760,14 @@ mat-drawer form .mat-action-row.mat-action-row {
 
 .break-word {
   word-break: break-word;
+}
+
+.icon-only-button {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  line-height: 0;
+  padding: 0;
 }

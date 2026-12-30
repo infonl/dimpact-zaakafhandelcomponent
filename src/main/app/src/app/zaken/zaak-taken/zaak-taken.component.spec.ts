@@ -202,11 +202,11 @@ describe(ZaakTakenComponent.name, () => {
 
   describe("expanding taken", () => {
     function expandAllControl() {
-      return screen.getByLabelText("actie.alles.uitklappen");
+      return screen.getByRole("button", { name: "actie.alles.uitklappen" });
     }
 
     function collapseAllControl() {
-      return screen.getByLabelText("actie.alles.inklappen");
+      return screen.getByRole("button", { name: "actie.alles.inklappen" });
     }
 
     it("expands and collapses every taak at once", async () => {

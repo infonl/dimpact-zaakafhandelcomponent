@@ -3,10 +3,15 @@
   ~ SPDX-License-Identifier: EUPL-1.2+
   -->
 
-<mat-toolbar role="heading" class="gap-16">
+<mat-toolbar class="gap-16">
   <mat-icon>add_circle</mat-icon>
   <h3 class="flex-grow-1">{{ "actie.nieuwe.versie.toevoegen" | translate }}</h3>
-  <button type="button" mat-icon-button (click)="sideNav().close()">
+  <button
+    type="button"
+    mat-icon-button
+    [attr.aria-label]="'actie.sluiten' | translate"
+    (click)="sideNav().close()"
+  >
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>

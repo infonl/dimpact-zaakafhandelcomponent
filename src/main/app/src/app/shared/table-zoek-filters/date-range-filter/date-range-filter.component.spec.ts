@@ -38,7 +38,8 @@ describe(DateRangeFilterComponent.name, () => {
   const startInput = () => screen.getByPlaceholderText("zoeken.filter.van");
   const endInput = () =>
     screen.getByPlaceholderText("zoeken.filter.tot-en-met");
-  const clearIcon = () => screen.queryByText("clear");
+  const clearIcon = () =>
+    screen.queryByRole("button", { name: "actie.wissen.aria-label" });
   const calendarToggle = () =>
     screen.queryByRole("button", { name: "Open calendar" });
 
@@ -162,7 +163,9 @@ describe(DateRangeFilterComponent.name, () => {
         },
       });
 
-      await user.click(screen.getByText("clear"));
+      await user.click(
+        screen.getByRole("button", { name: "actie.wissen.aria-label" }),
+      );
 
       expect(startInput()).toHaveValue("");
       expect(endInput()).toHaveValue("");
@@ -178,7 +181,9 @@ describe(DateRangeFilterComponent.name, () => {
       };
       const { changed, rangeChange } = await setup({ range });
 
-      await user.click(screen.getByText("clear"));
+      await user.click(
+        screen.getByRole("button", { name: "actie.wissen.aria-label" }),
+      );
 
       expect(rangeChange).toHaveBeenCalledTimes(1);
       expect(rangeChange).toHaveBeenCalledWith({

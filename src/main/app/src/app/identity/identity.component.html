@@ -6,7 +6,7 @@
 <section class="p-3 gap-10 flex-col">
   <mat-card>
     <mat-card-header>
-      <mat-card-title>Groepen</mat-card-title>
+      <mat-card-title role="heading" aria-level="2">Groepen</mat-card-title>
     </mat-card-header>
     <mat-card-content>
       <mat-list>
@@ -20,7 +20,7 @@
   </mat-card>
   <mat-card>
     <mat-card-header>
-      <mat-card-title>Rollen</mat-card-title>
+      <mat-card-title role="heading" aria-level="2">Rollen</mat-card-title>
     </mat-card-header>
     <mat-card-content>
       <mat-list>
@@ -36,7 +36,9 @@
   @for (rolesPerZaaktype of rolesPerZaakType(); track rolesPerZaaktype) {
     <mat-card>
       <mat-card-header>
-        <mat-card-title>{{ rolesPerZaaktype.zaakType }}</mat-card-title>
+        <mat-card-title role="heading" aria-level="2">{{
+          rolesPerZaaktype.zaakType
+        }}</mat-card-title>
       </mat-card-header>
       <mat-card-content>
         <mat-list>

@@ -85,7 +85,12 @@
           </button>
         }
         @if (gegevens === "LOADING") {
-          <button type="button" mat-icon-button>
+          <button
+            type="button"
+            mat-icon-button
+            disabled
+            [attr.aria-label]="'msg.loading' | translate"
+          >
             <mat-icon>hourglass_empty</mat-icon>
           </button>
         }

@@ -85,7 +85,7 @@ describe(GroepSignaleringenComponent.name, () => {
   }
 
   async function chooseGroup() {
-    await user.click(screen.getByRole("combobox", { name: "groep.kies" }));
+    await user.click(screen.getByRole("combobox", { name: "groep" }));
     await user.click(screen.getByRole("option", { name: "Fake groep" }));
     await sleep();
   }
@@ -98,7 +98,7 @@ describe(GroepSignaleringenComponent.name, () => {
   it("sets the title and offers every group to choose from", async () => {
     await setup();
 
-    await user.click(screen.getByRole("combobox", { name: "groep.kies" }));
+    await user.click(screen.getByRole("combobox", { name: "groep" }));
 
     expect(screen.getByRole("option", { name: "Fake groep" })).toBeVisible();
   });
