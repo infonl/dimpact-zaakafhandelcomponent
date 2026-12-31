@@ -392,6 +392,14 @@ describe(ZakenWerkvoorraadComponent.name, () => {
   });
 
   describe("selection", () => {
+    it("offers to select all, not to deselect all, when there are no zaken", async () => {
+      await setup();
+
+      expect(
+        screen.getByRole("checkbox", { name: "actie.alles.selecteren" }),
+      ).toBeInTheDocument();
+    });
+
     const mockZaak1 = fromPartial<GeneratedType<"RestZaakZoekObject">>({
       id: "zaak1",
       rechten: { canToekennen: true },

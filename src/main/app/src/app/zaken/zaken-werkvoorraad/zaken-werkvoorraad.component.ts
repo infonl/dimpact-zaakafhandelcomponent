@@ -247,7 +247,7 @@ export class ZakenWerkvoorraadComponent
   protected isAllSelected() {
     const numSelected = this.selectedZaken().length;
     const numRows = this.dataSource.data.length;
-    return numSelected === numRows;
+    return numRows > 0 && numSelected === numRows;
   }
 
   protected isRowSelected(row: GeneratedType<"RestZaakZoekObject">) {

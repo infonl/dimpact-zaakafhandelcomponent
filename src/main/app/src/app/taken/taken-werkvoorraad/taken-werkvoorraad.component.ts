@@ -225,7 +225,7 @@ export class TakenWerkvoorraadComponent
   protected isAllSelected(): boolean {
     const numSelected = this.selectedTaken().length;
     const numRows = this.dataSource.data.length;
-    return numSelected === numRows;
+    return numRows > 0 && numSelected === numRows;
   }
 
   protected masterToggle() {
