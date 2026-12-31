@@ -46,6 +46,7 @@
                   {{ `signalering.${column}` | translate }}
                 </th>
                 <td *matCellDef="let row; dataSource: dataSource" mat-cell>
+                  @let setting = settingPerColumn[column];
                   @if (column === "subjecttype") {
                     {{
                       `signalering.subjecttype.${row[column]}`
@@ -61,10 +62,11 @@
                     }}
                   } @else if (
                     column !== "subjecttype" &&
-                    typeof row[settingPerColumn[column]] === "boolean"
+                    setting &&
+                    typeof row[setting] === "boolean"
                   ) {
                     <mat-checkbox
-                      [checked]="row[settingPerColumn[column]]"
+                      [checked]="row[setting]"
                       [id]="`${row.type}_${column}_checkbox`"
                       [title]="`actie.signalering.${column}` | translate"
                       [aria-label]="`actie.signalering.${column}` | translate"

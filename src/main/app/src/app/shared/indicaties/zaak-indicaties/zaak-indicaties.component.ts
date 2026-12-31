@@ -139,13 +139,14 @@ export class ZaakIndicatiesComponent extends IndicatiesComponent {
       ({ relatieType }) => relatieType === "DEELZAAK",
     );
 
-    const toelichting =
-      deelzaken.length === 1 ? "msg.zaak.relatie" : "msg.zaak.relaties";
-    const args =
-      deelzaken.length === 1
-        ? { identificatie: deelzaken[0].identificatie }
-        : { aantal: deelzaken.length };
-    return this.translateService.instant(toelichting, args);
+    const [deelzaak] = deelzaken;
+    return deelzaak && deelzaken.length === 1
+      ? this.translateService.instant("msg.zaak.relatie", {
+          identificatie: deelzaak.identificatie,
+        })
+      : this.translateService.instant("msg.zaak.relaties", {
+          aantal: deelzaken.length,
+        });
   }
 
   private getRedenVerlenging() {

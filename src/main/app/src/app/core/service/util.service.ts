@@ -76,9 +76,9 @@ export class UtilService {
 
   getEnumAsSelectList(prefix: string, enumValue: Record<string, string>) {
     const list: { label: string; value: string }[] = [];
-    Object.keys(enumValue).forEach((value) => {
+    Object.entries(enumValue).forEach(([value, name]) => {
       this.translate
-        .get(toI18nKey(`${prefix}.${enumValue[value]}`))
+        .get(toI18nKey(`${prefix}.${name}`))
         .subscribe((result: string) => {
           list.push({ label: result, value: value });
         });
@@ -92,16 +92,14 @@ export class UtilService {
     exceptEnumValues: [string],
   ) {
     const list: { label: string; value: string }[] = [];
-    Object.keys(enum_)
+    Object.entries(enum_)
       .filter(
-        (key) =>
-          !exceptEnumValues.some(
-            (acceptEnumValue) => acceptEnumValue === enum_[key],
-          ),
+        ([, name]) =>
+          !exceptEnumValues.some((acceptEnumValue) => acceptEnumValue === name),
       )
-      .forEach((key) => {
+      .forEach(([key, name]) => {
         this.translate
-          .get(toI18nKey(`${prefix}.${enum_[key]}`))
+          .get(toI18nKey(`${prefix}.${name}`))
           .subscribe((result: string) => {
             list.push({ label: result, value: key });
           });

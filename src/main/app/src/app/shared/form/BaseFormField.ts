@@ -59,7 +59,7 @@ export class SingleInputFormField<
   protected readonly destroy$ = new Subject<void>();
 
   protected readonly control = computed<AbstractControl<Option | null> | null>(
-    () => this.form().controls[this.key()],
+    () => this.form().controls[this.key()] ?? null,
   );
 
   public readonly form = input.required<FormGroup<Form>>();

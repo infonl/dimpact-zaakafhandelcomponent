@@ -205,13 +205,15 @@ export class CustomValidators {
     label: string,
     translate: TranslateService,
   ): string {
-    if (!formControl?.errors) {
+    const [firstError] = Object.entries<Record<string, unknown>>(
+      formControl?.errors ?? {},
+    );
+    if (!firstError) {
       return "";
     }
 
     const params = { label: translate.instant(label) };
-    const errorKey = Object.keys(formControl.errors)[0];
-    const error = formControl.errors[errorKey] as Record<string, unknown>;
+    const [errorKey, error] = firstError;
 
     switch (errorKey) {
       case "required":

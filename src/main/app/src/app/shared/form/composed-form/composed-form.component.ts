@@ -72,8 +72,10 @@ export class ZacComposedForm<F extends Form> implements DoCheck {
 
         for (const field of fields) {
           if (!field.readonly) continue;
-          const control = formGroup.controls[field.key];
-          control.disable({ emitEvent: false, onlySelf: true });
+          formGroup.controls[field.key]?.disable({
+            emitEvent: false,
+            onlySelf: true,
+          });
         }
       }
     });

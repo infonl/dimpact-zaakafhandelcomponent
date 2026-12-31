@@ -43,12 +43,13 @@ export class LocationService {
       );
   }
 
-  geolocationAddressSuggest(
-    coordinates: number[],
-  ): Observable<GeoDataResponse<SuggestResult>> {
+  geolocationAddressSuggest([
+    longitude = NaN,
+    latitude = NaN,
+  ]: number[]): Observable<GeoDataResponse<SuggestResult>> {
     const urlParams = new URLSearchParams({
-      lon: coordinates[0].toString(),
-      lat: coordinates[1].toString(),
+      lon: longitude.toString(),
+      lat: latitude.toString(),
       type: "adres",
       rows: "1",
       fl: this.flSuggest,

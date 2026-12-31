@@ -32,7 +32,7 @@ export class RouteReuseStrategyService extends RouteReuseStrategy {
     if (!route.routeConfig?.path) {
       return null;
     }
-    return this.handlers[route.routeConfig.path];
+    return this.handlers[route.routeConfig.path] ?? null;
   }
 
   shouldReuseRoute(

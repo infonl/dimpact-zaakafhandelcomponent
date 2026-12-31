@@ -47,12 +47,12 @@ export function continueTrail(trail: Breadcrumb[], page: Breadcrumb) {
   );
   const continued = [...(index === -1 ? trail : trail.slice(0, index)), page];
   return continued.length > MAXIMUM_TRAIL_LENGTH
-    ? [continued[0], ...continued.slice(1 - MAXIMUM_TRAIL_LENGTH)]
+    ? [...continued.slice(0, 1), ...continued.slice(1 - MAXIMUM_TRAIL_LENGTH)]
     : continued;
 }
 
 function path(url: string) {
-  return url.split(/[?#]/)[0];
+  return url.replace(/[?#].*$/, "");
 }
 
 function segments(url: string) {

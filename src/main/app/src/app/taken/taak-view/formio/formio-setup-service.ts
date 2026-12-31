@@ -358,7 +358,7 @@ export class FormioSetupService {
 
   private initializeReferenceTableField(component: ExtendedComponentSchema) {
     const { ReferenceTable_Code: referenceTableCode } =
-      component.properties as Record<string, string>;
+      component.properties as { ReferenceTable_Code: string };
     component.valueProperty = "id";
     component.template = "{{ item.name }}";
     component.data = {

@@ -42,9 +42,10 @@ export class FormHelper {
     translateService: TranslateService,
     locale: string,
   ): string | null {
-    if (!errors) return null;
+    const [firstError] = Object.entries<unknown>(errors ?? {});
+    if (!firstError) return null;
 
-    const [error, parameters] = Object.entries<unknown>(errors)[0];
+    const [error, parameters] = firstError;
 
     if (error === "custom") {
       const { message, ...rest } = parameters as ReturnType<

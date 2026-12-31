@@ -73,9 +73,10 @@ function reportUnknownProperty(
   const reported = `${path}.${property}`;
   if (reportedPaths.has(reported)) return;
   reportedPaths.add(reported);
+  const [root = path] = path.split(".");
   console.warn(
     `[FormioCustomFunctions] "${reported}" is not a property of the ` +
-      `${path.split(".")[0]}. It renders as empty.`,
+      `${root}. It renders as empty.`,
   );
 }
 
@@ -218,9 +219,9 @@ export class FormioCustomFunctions {
 
   private extractFormFunctions(form: unknown): Map<string, string[]> {
     const result = new Map<string, string[]>();
-    for (const [, funcName, parameter] of JSON.stringify(form ?? "").matchAll(
-      /\{\{\s*(\w+)\((\w+)\)/g,
-    )) {
+    for (const [, funcName = "", parameter = ""] of JSON.stringify(
+      form ?? "",
+    ).matchAll(/\{\{\s*(\w+)\((\w+)\)/g)) {
       const params = result.get(funcName) ?? [];
       if (!params.includes(parameter)) params.push(parameter);
       result.set(funcName, params);
