@@ -340,9 +340,11 @@ describe(ToolbarComponent.name, () => {
 
   describe("User initials", () => {
     it("computes initials from each word's first letter in the user name", async () => {
-      const { toolbar } = await renderToolbar();
+      await renderToolbar();
 
-      expect(toolbar["medewerkerNaamToolbar"]()).toBe("JJ");
+      expect(
+        screen.getByRole("button", { name: "Gebruikers profiel" }),
+      ).toHaveTextContent("JJ");
     });
   });
 
@@ -362,8 +364,9 @@ describe(ToolbarComponent.name, () => {
   });
 
   describe("Route active detection", () => {
-    it("isCaseRouteActive returns true when on a case detail page", async () => {
-      const { toolbar } = await renderToolbar({
+    it("marks the zaken menu as active on a case detail page", async () => {
+      await renderToolbar({
+        werklijstRechten: { canZakenTaken: true },
         configureTestBed: (testBed) => {
           jest
             .spyOn(testBed.inject(Router), "url", "get")
@@ -371,11 +374,14 @@ describe(ToolbarComponent.name, () => {
         },
       });
 
-      expect(toolbar["isCaseRouteActive"]()).toBe(true);
+      expect(
+        screen.getByRole("button", { name: "Menu voor zaken" }),
+      ).toHaveClass("active");
     });
 
-    it("isCaseRouteActive returns false for the create-zaak route", async () => {
-      const { toolbar } = await renderToolbar({
+    it("does not mark the zaken menu as active on the create-zaak route", async () => {
+      await renderToolbar({
+        werklijstRechten: { canZakenTaken: true },
         configureTestBed: (testBed) => {
           jest
             .spyOn(testBed.inject(Router), "url", "get")
@@ -383,11 +389,14 @@ describe(ToolbarComponent.name, () => {
         },
       });
 
-      expect(toolbar["isCaseRouteActive"]()).toBe(false);
+      expect(
+        screen.getByRole("button", { name: "Menu voor zaken" }),
+      ).not.toHaveClass("active");
     });
 
-    it("isTaskRouteActive returns true when on a task detail page", async () => {
-      const { toolbar } = await renderToolbar({
+    it("marks the taken menu as active on a task detail page", async () => {
+      await renderToolbar({
+        werklijstRechten: { canZakenTaken: true },
         configureTestBed: (testBed) => {
           jest
             .spyOn(testBed.inject(Router), "url", "get")
@@ -395,11 +404,14 @@ describe(ToolbarComponent.name, () => {
         },
       });
 
-      expect(toolbar["isTaskRouteActive"]()).toBe(true);
+      expect(
+        screen.getByRole("button", { name: "Menu voor taken" }),
+      ).toHaveClass("active");
     });
 
-    it("isTaskRouteActive returns false for non-task routes", async () => {
-      const { toolbar } = await renderToolbar({
+    it("does not mark the taken menu as active on non-task routes", async () => {
+      await renderToolbar({
+        werklijstRechten: { canZakenTaken: true },
         configureTestBed: (testBed) => {
           jest
             .spyOn(testBed.inject(Router), "url", "get")
@@ -407,7 +419,9 @@ describe(ToolbarComponent.name, () => {
         },
       });
 
-      expect(toolbar["isTaskRouteActive"]()).toBe(false);
+      expect(
+        screen.getByRole("button", { name: "Menu voor taken" }),
+      ).not.toHaveClass("active");
     });
   });
   describe("Uitloggen", () => {

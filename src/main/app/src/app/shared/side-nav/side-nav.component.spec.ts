@@ -13,7 +13,7 @@ import { HrefMenuItem } from "./menu-item/href-menu-item";
 import { LinkMenuItem } from "./menu-item/link-menu-item";
 import { MenuItem, MenuItemType } from "./menu-item/menu-item";
 import { AsyncButtonMenuItem } from "./menu-item/subscription-button-menu-item";
-import { MenuMode, MenuState, SideNavComponent } from "./side-nav.component";
+import { MenuMode, SideNavComponent } from "./side-nav.component";
 import { SideNavUtil } from "./side-nav.util";
 
 describe(SideNavComponent.name, () => {
@@ -23,9 +23,14 @@ describe(SideNavComponent.name, () => {
     SessionStorageUtil.clearSessionStorage();
   });
 
-  const renderSideNav = (menu: MenuItem[], activeItem: string | null = null) =>
+  const renderSideNav = (
+    menu: MenuItem[],
+    activeItem: string | null = null,
+    on: { mode?: (mode: string) => void } = {},
+  ) =>
     render(SideNavComponent, {
       inputs: { menu, activeItem },
+      on,
       providers: [provideTranslateService()],
     });
 
@@ -500,42 +505,39 @@ describe(SideNavComponent.name, () => {
     it("should toggle menu mode from CLOSED to AUTO", async () => {
       const modeSpy = jest.fn();
       SideNavUtil.store(MenuMode.CLOSED);
-      const { fixture } = await renderSideNav([]);
-      fixture.componentInstance["mode"].subscribe(modeSpy);
+      await renderSideNav([], null, { mode: modeSpy });
 
       await user.click(
         screen.getByRole("button", { name: "actie.menu.aanpassen" }),
       );
 
-      expect(fixture.componentInstance["menuMode"]()).toBe(MenuMode.AUTO);
+      expect(SideNavUtil.load()).toBe(MenuMode.AUTO);
       expect(modeSpy).toHaveBeenCalledWith("over");
     });
 
     it("should toggle menu mode from AUTO to OPEN", async () => {
       const modeSpy = jest.fn();
       SideNavUtil.store(MenuMode.AUTO);
-      const { fixture } = await renderSideNav([]);
-      fixture.componentInstance["mode"].subscribe(modeSpy);
+      await renderSideNav([], null, { mode: modeSpy });
 
       await user.click(
         screen.getByRole("button", { name: "actie.menu.aanpassen" }),
       );
 
-      expect(fixture.componentInstance["menuMode"]()).toBe(MenuMode.OPEN);
+      expect(SideNavUtil.load()).toBe(MenuMode.OPEN);
       expect(modeSpy).toHaveBeenCalledWith("side");
     });
 
     it("should toggle menu mode from OPEN to CLOSED", async () => {
       const modeSpy = jest.fn();
       SideNavUtil.store(MenuMode.OPEN);
-      const { fixture } = await renderSideNav([]);
-      fixture.componentInstance["mode"].subscribe(modeSpy);
+      await renderSideNav([], null, { mode: modeSpy });
 
       await user.click(
         screen.getByRole("button", { name: "actie.menu.aanpassen" }),
       );
 
-      expect(fixture.componentInstance["menuMode"]()).toBe(MenuMode.CLOSED);
+      expect(SideNavUtil.load()).toBe(MenuMode.CLOSED);
       expect(modeSpy).toHaveBeenCalledWith("side");
     });
   });
@@ -543,40 +545,40 @@ describe(SideNavComponent.name, () => {
   describe("menu hover behavior", () => {
     it("should open menu on mouse enter when in AUTO mode", async () => {
       SideNavUtil.store(MenuMode.AUTO);
-      const { fixture } = await renderSideNav([]);
+      await renderSideNav([]);
 
       await user.hover(screen.getByRole("navigation"));
 
-      expect(fixture.componentInstance["menuState"]()).toBe(MenuState.OPEN);
+      expect(screen.getByRole("navigation")).toHaveClass("open");
     });
 
     it("should close menu on mouse leave when in AUTO mode", async () => {
       SideNavUtil.store(MenuMode.AUTO);
-      const { fixture } = await renderSideNav([]);
+      await renderSideNav([]);
 
       await user.hover(screen.getByRole("navigation"));
       await user.unhover(screen.getByRole("navigation"));
 
-      expect(fixture.componentInstance["menuState"]()).toBe(MenuState.CLOSED);
+      expect(screen.getByRole("navigation")).toHaveClass("closed");
     });
 
     it("should keep menu open on mouse leave when in OPEN mode", async () => {
       SideNavUtil.store(MenuMode.OPEN);
-      const { fixture } = await renderSideNav([]);
+      await renderSideNav([]);
 
       await user.hover(screen.getByRole("navigation"));
       await user.unhover(screen.getByRole("navigation"));
 
-      expect(fixture.componentInstance["menuState"]()).toBe(MenuState.OPEN);
+      expect(screen.getByRole("navigation")).toHaveClass("open");
     });
 
     it("should keep menu closed on mouse enter when in CLOSED mode", async () => {
       SideNavUtil.store(MenuMode.CLOSED);
-      const { fixture } = await renderSideNav([]);
+      await renderSideNav([]);
 
       await user.hover(screen.getByRole("navigation"));
 
-      expect(fixture.componentInstance["menuState"]()).toBe(MenuState.CLOSED);
+      expect(screen.getByRole("navigation")).toHaveClass("closed");
     });
   });
 });

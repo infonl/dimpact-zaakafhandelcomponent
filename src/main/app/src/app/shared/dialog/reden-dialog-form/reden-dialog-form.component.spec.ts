@@ -20,7 +20,7 @@ const setup = async (
 ) => {
   const dialogRefMock = { close: jest.fn(), disableClose: false };
 
-  const { fixture } = await render(RedenDialogFormComponent, {
+  await render(RedenDialogFormComponent, {
     providers: [
       provideTranslateService(),
       {
@@ -34,16 +34,16 @@ const setup = async (
     ],
   });
 
-  return { component: fixture.componentInstance, dialogRefMock };
+  return { dialogRefMock };
 };
 
 const setupWithPendingWrite = async () => {
   let pending!: ReturnType<typeof injectPendingTestMutation<string>>;
-  const { component, dialogRefMock } = await setup(() => {
+  const { dialogRefMock } = await setup(() => {
     pending = injectPendingTestMutation<string>();
     return { write: dialogWrite(pending.mutation, (reden: string) => reden) };
   });
-  return { component, dialogRefMock, ...pending };
+  return { dialogRefMock, ...pending };
 };
 
 describe(RedenDialogFormComponent.name, () => {
@@ -53,6 +53,8 @@ describe(RedenDialogFormComponent.name, () => {
   const submitButton = () => screen.getByRole("button", { name: "actie.ja" });
   const cancelButton = () =>
     screen.getByRole("button", { name: "actie.annuleren" });
+  const closeButton = () =>
+    screen.getByRole("button", { name: "actie.sluiten" });
 
   async function submitReden(reden = "een geldige reden") {
     await user.type(redenField(), reden);
@@ -80,15 +82,12 @@ describe(RedenDialogFormComponent.name, () => {
     expect(submitButton()).toBeEnabled();
   });
 
-  it("does not run the write when submitted while pristine", async () => {
-    const { component, mutationFn } = await setupWithPendingWrite();
+  it("does not run the write when Enter is pressed without a reden", async () => {
+    const { mutationFn } = await setupWithPendingWrite();
 
-    component["form"].controls.reden.setValue("reden");
-    component["submit"]();
+    await user.type(redenField(), "{Enter}");
     await sleep();
 
-    expect(component["form"].valid).toBe(true);
-    expect(component["loading"]()).toBe(false);
     expect(mutationFn).not.toHaveBeenCalled();
   });
 
@@ -121,6 +120,9 @@ describe(RedenDialogFormComponent.name, () => {
     await submitReden();
 
     await waitFor(() => expect(dialogRefMock.disableClose).toBe(true));
+    expect(submitButton()).toBeDisabled();
+    expect(cancelButton()).toBeDisabled();
+    expect(closeButton()).toBeDisabled();
   });
 
   it("closes with true when confirming without a write", async () => {
@@ -139,18 +141,8 @@ describe(RedenDialogFormComponent.name, () => {
     expect(dialogRefMock.close).toHaveBeenCalledWith(false);
   });
 
-  it("close() does nothing while the mutation is pending", async () => {
-    const { component, dialogRefMock } = await setupWithPendingWrite();
-    await submitReden();
-    await waitFor(() => expect(cancelButton()).toBeDisabled());
-
-    component["close"]();
-
-    expect(dialogRefMock.close).not.toHaveBeenCalled();
-  });
-
   it("applies the provided label, button labels and maxlength", async () => {
-    const { component } = await setup({
+    await setup({
       label: "actie.zaak.heropenen.reden",
       confirmButtonActionKey: "actie.zaak.heropenen",
       cancelButtonActionKey: "actie.annuleren.anders",
@@ -159,15 +151,12 @@ describe(RedenDialogFormComponent.name, () => {
 
     expect(
       screen.getByRole("textbox", { name: "Actie.zaak.heropenen.reden" }),
-    ).toBeInTheDocument();
+    ).toHaveAttribute("maxlength", "100");
     expect(
       screen.getByRole("button", { name: "actie.zaak.heropenen" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "actie.annuleren.anders" }),
     ).toBeInTheDocument();
-
-    component["form"].controls.reden.setValue("x".repeat(101));
-    expect(component["form"].controls.reden.hasError("maxlength")).toBe(true);
   });
 });

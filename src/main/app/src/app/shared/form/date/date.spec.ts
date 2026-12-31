@@ -18,9 +18,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   addDays,
-  isPickedDate,
   now,
+  PickedDate,
   startOfDay,
+  toApiDate,
   today,
 } from "../../../date-time";
 import { ZacDate } from "./date";
@@ -43,19 +44,19 @@ const renderDate = async (
   configureTestBed?: (testBed: TestBed) => void,
 ) => {
   const form = inputs.form ?? createTestForm();
-  const { fixture } = await render(
-    ZacDate<TestForm, keyof TestForm, string | null>,
-    {
-      inputs: { key: "date", ...inputs, form },
-      providers: [
-        provideTranslateService(),
-        { provide: LOCALE_ID, useValue: "nl-NL" },
-      ],
-      configureTestBed,
-    },
-  );
-  return { component: fixture.componentInstance, form };
+  await render(ZacDate<TestForm, keyof TestForm, string | null>, {
+    inputs: { key: "date", ...inputs, form },
+    providers: [
+      provideTranslateService(),
+      { provide: LOCALE_ID, useValue: "nl-NL" },
+    ],
+    configureTestBed,
+  });
+  return { form };
 };
+
+const startingWith = (date: PickedDate) =>
+  expect.stringMatching(`^${toApiDate(date) ?? ""}T`) as string;
 
 const dateInput = () => screen.getByLabelText("Date");
 
@@ -83,45 +84,44 @@ describe(ZacDate.name, () => {
   });
 
   describe("min / max from validators", () => {
-    it("should compute min from Validators.min", async () => {
-      const earliest = startOfDay(addDays(now(), 1)).valueOf();
-      const { component } = await renderDate({
-        form: createTestForm([Validators.min(earliest)]),
+    it("should not limit the date without validators", async () => {
+      await renderDate();
+
+      expect(dateInput()).not.toHaveAttribute("min");
+      expect(dateInput()).not.toHaveAttribute("max");
+    });
+
+    it("should take the earliest date from Validators.min", async () => {
+      const earliest = startOfDay(addDays(now(), 1));
+      await renderDate({
+        form: createTestForm([Validators.min(earliest.valueOf())]),
       });
 
-      expect(isPickedDate(component["min"]())).toBe(true);
+      expect(dateInput()).toHaveAttribute("min", startingWith(earliest));
     });
 
-    it("should return null for min when no Validators.min is set", async () => {
-      const { component } = await renderDate();
-
-      expect(component["min"]()).toBeNull();
-    });
-
-    it("should compute max from Validators.max", async () => {
-      const latest = addDays(today(), 31).valueOf() - 1;
-      const { component } = await renderDate({
-        form: createTestForm([Validators.max(latest)]),
+    it("should take the latest date from Validators.max", async () => {
+      const dayAfterLatest = addDays(today(), 31);
+      await renderDate({
+        form: createTestForm([Validators.max(dayAfterLatest.valueOf() - 1)]),
       });
 
-      expect(isPickedDate(component["max"]())).toBe(true);
+      expect(dateInput()).toHaveAttribute(
+        "max",
+        startingWith(addDays(today(), 30)),
+      );
     });
 
-    it("should return null for max when no Validators.max is set", async () => {
-      const { component } = await renderDate();
+    it("should update the earliest date when Validators.min changes after render", async () => {
+      const { form } = await renderDate();
 
-      expect(component["max"]()).toBeNull();
-    });
-
-    it("should update min when Validators.min changes after render", async () => {
-      const { component, form } = await renderDate();
-      expect(component["min"]()).toBeNull();
-
-      const earliest = startOfDay(addDays(now(), 5)).valueOf();
-      form.controls.date.addValidators(Validators.min(earliest));
+      const earliest = startOfDay(addDays(now(), 5));
+      form.controls.date.addValidators(Validators.min(earliest.valueOf()));
       form.controls.date.updateValueAndValidity();
 
-      await waitFor(() => expect(component["min"]()?.valueOf()).toBe(earliest));
+      await waitFor(() =>
+        expect(dateInput()).toHaveAttribute("min", startingWith(earliest)),
+      );
     });
   });
 

@@ -34,10 +34,16 @@ describe(ZacComposedForm.name, () => {
     form: FormGroup<TestForm>,
     fields: FormField[],
     inputs: { config?: FormConfig } = {},
+    on: {
+      formSubmitted?: (form: FormGroup<TestForm>) => void;
+      formPartiallySubmitted?: (form: FormGroup<TestForm>) => void;
+      formCancelled?: () => void;
+    } = {},
   ) => {
     const { fixture, rerender } = await render(ZacComposedForm<TestForm>, {
       deferBlockBehavior: DeferBlockBehavior.Playthrough,
       inputs: { form, fields, ...inputs },
+      on,
       providers: [provideTranslateService()],
     });
     return { component: fixture.componentInstance, rerender };
@@ -207,39 +213,40 @@ describe(ZacComposedForm.name, () => {
   describe("outputs", () => {
     it("should emit formSubmitted with form group when submitted", async () => {
       const form = createTestForm();
-      const { component } = await renderForm(form, [
-        { type: "input", key: "name" },
-      ]);
-
-      let emitted: FormGroup<TestForm> | undefined;
-      component["formSubmitted"].subscribe(
-        (value: FormGroup<TestForm>) => (emitted = value),
+      const formSubmitted = jest.fn();
+      await renderForm(
+        form,
+        [{ type: "input", key: "name" }],
+        {},
+        { formSubmitted },
       );
 
       await user.click(screen.getByRole("button", { name: "actie.verstuur" }));
 
-      expect(emitted).toBe(form);
+      expect(formSubmitted).toHaveBeenCalledWith(form);
     });
 
     it("should emit formCancelled and reset form when cancel is clicked", async () => {
       const form = createTestForm();
       form.controls.name.setValue("test");
-      const { component } = await renderForm(form, [
-        { type: "input", key: "name" },
-      ]);
-
-      let emitted = false;
-      component["formCancelled"].subscribe(() => (emitted = true));
+      const formCancelled = jest.fn();
+      await renderForm(
+        form,
+        [{ type: "input", key: "name" }],
+        {},
+        { formCancelled },
+      );
 
       await user.click(screen.getByRole("button", { name: "actie.annuleren" }));
 
-      expect(emitted).toBe(true);
+      expect(formCancelled).toHaveBeenCalledTimes(1);
       expect(form.controls.name.value).toBeNull();
     });
 
     it("should emit formPartiallySubmitted when partial submit is clicked", async () => {
       const form = createTestForm();
-      const { component } = await renderForm(
+      const formPartiallySubmitted = jest.fn();
+      await renderForm(
         form,
         [{ type: "input", key: "name" }],
         {
@@ -248,16 +255,12 @@ describe(ZacComposedForm.name, () => {
             hideCancelButton: true,
           },
         },
-      );
-
-      let emitted: FormGroup<TestForm> | undefined;
-      component["formPartiallySubmitted"].subscribe(
-        (value: FormGroup<TestForm>) => (emitted = value),
+        { formPartiallySubmitted },
       );
 
       await user.click(screen.getByRole("button", { name: "save" }));
 
-      expect(emitted).toBe(form);
+      expect(formPartiallySubmitted).toHaveBeenCalledWith(form);
     });
   });
 

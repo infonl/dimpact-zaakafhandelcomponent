@@ -11,6 +11,7 @@ const tseslint = require("typescript-eslint");
 const cacheInvalidation = require("./eslint-rules/cache-invalidation-only-in-maps");
 const materialAttributes = require("./eslint-rules/material-attributes-are-imported");
 const mutationCallbacks = require("./eslint-rules/mutation-callbacks-own-component-state");
+const privateMembers = require("./eslint-rules/no-private-member-access");
 
 const zacPlugin = {
   meta: cacheInvalidation.plugin.meta,
@@ -18,6 +19,7 @@ const zacPlugin = {
     ...cacheInvalidation.plugin.rules,
     "material-attributes-are-imported": materialAttributes.rule,
     "mutation-callbacks-own-component-state": mutationCallbacks.rule,
+    "no-private-member-access": privateMembers.rule,
   },
 };
 
@@ -247,6 +249,7 @@ module.exports = defineConfig(
       [cacheInvalidation.RULE_NAME]: "error",
       [materialAttributes.RULE_NAME]: "error",
       [mutationCallbacks.RULE_NAME]: "error",
+      [privateMembers.RULE_NAME]: "error",
       "@angular-eslint/component-max-inline-declarations": "error",
       "@angular-eslint/component-selector": [
         "error",
@@ -574,5 +577,35 @@ module.exports = defineConfig(
         ...accessibleTemplates,
       ],
     },
+  },
+  {
+    // TODO PZ-13867: these specs still read private members. Remove a spec from this list when it no longer does.
+    files: [
+      "src/app/documenten/ontkoppelde-documenten-list/ontkoppelde-documenten-list.component.spec.ts",
+      "src/app/formulieren/formio-wrapper/formio-wrapper.component.spec.ts",
+      "src/app/informatie-objecten/informatie-object-add/informatie-object-add.component.spec.ts",
+      "src/app/informatie-objecten/informatie-object-edit/informatie-object-edit.component.spec.ts",
+      "src/app/productaanvragen/inbox-productaanvragen-list/inbox-productaanvragen-list.component.spec.ts",
+      "src/app/taken/taak-view/formio/formio-setup-service.brondatum-field.spec.ts",
+      "src/app/taken/taak-view/formio/formio-setup-service.documents-field.spec.ts",
+      "src/app/taken/taak-view/formio/formio-setup-service.row-link-column.spec.ts",
+      "src/app/taken/taak-view/formio/formio-setup-service.signing-datagrids.spec.ts",
+      "src/app/taken/taak-view/formio/formio-setup-service.smart-documents.spec.ts",
+      "src/app/taken/taak-view/formio/formio-setup-service.spec.ts",
+      "src/app/taken/taak-view/formio/formio-setup-service.vertrouwelijkheidaanduiding-field.spec.ts",
+      "src/app/taken/taak-view/taak-view.component.spec.ts",
+      "src/app/taken/taken-verdelen-dialog/taken-verdelen-dialog.component.spec.ts",
+      "src/app/taken/taken-werkvoorraad/taken-werkvoorraad.component.spec.ts",
+      "src/app/zaken/zaak-afbreken-dialog-form/zaak-afbreken-dialog-form.component.spec.ts",
+      "src/app/zaken/zaak-create/zaak-create.component.spec.ts",
+      "src/app/zaken/zaak-details-wijzigen/zaak-details-wijzigen.component.spec.ts",
+      "src/app/zaken/zaak-view/zaak-view.component.betrokkenen.spec.ts",
+      "src/app/zaken/zaak-view/zaak-view.component.side-actions.spec.ts",
+      "src/app/zaken/zaak-view/zaak-view.component.spec.ts",
+      "src/app/zaken/zaken-afgehandeld/zaken-afgehandeld.component.spec.ts",
+      "src/app/zaken/zaken-werkvoorraad/zaken-werkvoorraad.component.spec.ts",
+      "src/app/zoeken/zoek/zoek.component.spec.ts",
+    ],
+    rules: { [privateMembers.RULE_NAME]: "off" },
   },
 );
