@@ -67,13 +67,12 @@ export class RedenDialogFormComponent {
   });
 
   protected submit() {
-    if (!this.form.valid || !this.form.dirty || this.loading()) return;
+    if (!this.form.valid) return;
 
     this.write.run(this.form.controls.reden.value ?? "");
   }
 
   protected close() {
-    if (this.loading()) return;
     this.dialogRef.close(false);
   }
 }

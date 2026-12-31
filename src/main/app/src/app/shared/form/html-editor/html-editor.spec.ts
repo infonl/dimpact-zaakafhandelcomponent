@@ -7,6 +7,7 @@
 import { FormControl, FormGroup, Validators } from "@angular/forms";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen, waitFor } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { Toolbar } from "ngx-editor";
 import { CustomValidators } from "../../validators/customValidators";
 import { ZacHtmlEditor } from "./html-editor";
@@ -17,9 +18,13 @@ type TestForm = {
 
 const renderHtmlEditor = async (
   control: FormControl<string | null> = new FormControl<string | null>(null),
-  inputs: { toolbar?: Toolbar; isPlainText?: boolean } = {},
+  inputs: {
+    toolbar?: Toolbar;
+    isPlainText?: boolean;
+    variables?: string[];
+  } = {},
 ) => {
-  const { fixture } = await render(ZacHtmlEditor<TestForm, keyof TestForm>, {
+  await render(ZacHtmlEditor<TestForm, keyof TestForm>, {
     inputs: {
       form: new FormGroup<TestForm>({ content: control }),
       key: "content",
@@ -27,7 +32,15 @@ const renderHtmlEditor = async (
     },
     providers: [provideTranslateService()],
   });
-  return { component: fixture.componentInstance, control };
+  return { control };
+};
+
+const insertVariable = async (name: string) => {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "variabelen" }));
+  await user.click(
+    await screen.findByRole("menuitem", { name: new RegExp(`^${name}:`) }),
+  );
 };
 
 describe(ZacHtmlEditor.name, () => {
@@ -58,22 +71,28 @@ describe(ZacHtmlEditor.name, () => {
 
   describe("outputFormat", () => {
     it("should output an HTML string when the user edits a control that starts as null", async () => {
-      const { component, control } = await renderHtmlEditor();
+      const { control } = await renderHtmlEditor(undefined, {
+        variables: ["fakeNaam"],
+      });
 
-      component["editor"]().commands.insertText("Typed content").exec();
+      await insertVariable("fakeNaam");
 
-      expect(control.value).toBe("<p>Typed content</p>");
+      expect(control.value).toBe("<p>{fakeNaam}</p>");
     });
   });
 
   describe("Toolbar configuration", () => {
     it("should use custom toolbar when provided", async () => {
       const customToolbar: Toolbar = [["bold", "italic"]];
-      const { component } = await renderHtmlEditor(undefined, {
-        toolbar: customToolbar,
-      });
+      await renderHtmlEditor(undefined, { toolbar: customToolbar });
 
-      expect(component["computedToolbar"]()).toEqual(customToolbar);
+      expect(screen.getByRole("button", { name: "Bold" })).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Italic" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Underline" }),
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -130,12 +149,15 @@ describe(ZacHtmlEditor.name, () => {
   });
 
   describe("Plain text schema", () => {
-    it("should use plain text schema when isPlainText is true", async () => {
-      const { component } = await renderHtmlEditor(undefined, {
-        isPlainText: true,
-      });
+    it("should offer no text styles when isPlainText is true", async () => {
+      await renderHtmlEditor(undefined, { isPlainText: true });
 
-      expect(component["computedToolbar"]()).toEqual([]);
+      expect(
+        screen.getByRole("button", { name: "variabelen" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Bold" }),
+      ).not.toBeInTheDocument();
     });
 
     it("should strip html tags", async () => {
@@ -151,14 +173,14 @@ describe(ZacHtmlEditor.name, () => {
     it.each([null, ""])(
       "should output plain text when the user types into a control that starts as %p",
       async (initialValue) => {
-        const { component, control } = await renderHtmlEditor(
+        const { control } = await renderHtmlEditor(
           new FormControl(initialValue),
-          { isPlainText: true },
+          { isPlainText: true, variables: ["fakeNaam"] },
         );
 
-        component["editor"]().commands.insertText("Typed subject").exec();
+        await insertVariable("fakeNaam");
 
-        expect(control.value).toBe("Typed subject");
+        expect(control.value).toBe("{fakeNaam}");
       },
     );
   });

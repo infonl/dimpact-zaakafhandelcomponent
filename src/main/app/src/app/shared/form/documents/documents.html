@@ -112,7 +112,10 @@
   @if (availableOptions().length === 0) {
     <section class="flex-col align-items-center justify-center p-3">
       @if (isLoading()) {
-        <mat-spinner diameter="30" />
+        <mat-spinner
+          diameter="30"
+          [attr.aria-label]="'msg.loading' | translate"
+        />
       } @else {
         <em>{{ "msg.geen.gegevens.gevonden" | translate }}</em>
       }

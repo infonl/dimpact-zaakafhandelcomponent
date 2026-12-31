@@ -9,7 +9,7 @@ import { LOCALE_ID } from "@angular/core";
 import { DeferBlockBehavior, TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
 import { ActivatedRoute } from "@angular/router";
-import { provideTranslateService } from "@ngx-translate/core";
+import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { queryOptions } from "@tanstack/angular-query-experimental";
 import { render, screen, waitFor, within } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
@@ -147,13 +147,11 @@ describe(ZaakViewComponent.name, () => {
     TestBed.inject(ZakenService).cacheZaak(changedZaak);
 
   describe("content margins", () => {
-    it("updates them once the view is initialised, also when the menu is already final on the first effect pass", async () => {
-      const updateMargins = jest.spyOn(
-        ZaakViewComponent.prototype as unknown as { updateMargins: () => void },
-        "updateMargins",
-      );
+    afterEach(() => jest.useRealTimers());
 
-      await renderZaak(zaak, (testBed) =>
+    it("updates them once the view is initialised, also when the menu is already final on the first effect pass", async () => {
+      jest.useFakeTimers();
+      const { component } = await renderZaak(zaak, (testBed) =>
         jest
           .spyOn(testBed.inject(PolicyService), "readBrpRechten")
           .mockReturnValue(
@@ -170,20 +168,16 @@ describe(ZaakViewComponent.name, () => {
           ),
       );
 
-      await waitFor(() => expect(updateMargins).toHaveBeenCalled());
-    });
-  });
+      const updateContentMargins = jest.spyOn(
+        component.sideNavContainer(),
+        "updateContentMargins",
+      );
+      const delayAfterInitialisation = 300;
+      await jest.advanceTimersByTimeAsync(delayAfterInitialisation - 1);
+      updateContentMargins.mockClear();
+      await jest.advanceTimersByTimeAsync(1);
 
-  describe("subscriptions$", () => {
-    it("builds the menu without registering a subscription to unsubscribe later", async () => {
-      const { component } = await renderZaak(zaak);
-
-      expect(
-        await menu().findByRole("button", {
-          name: /planitem\.intake-afronden/,
-        }),
-      ).toBeInTheDocument();
-      expect(component["subscriptions$"]).toHaveLength(0);
+      expect(updateContentMargins).toHaveBeenCalled();
     });
   });
 
@@ -467,20 +461,25 @@ describe(ZaakViewComponent.name, () => {
       const opschorting = fromPartial<GeneratedType<"RestZaakOpschorting">>({
         duurDagen: 14,
       });
-      const { component } = await renderZaak(
+      await renderZaak(
         { ...opschortbareZaak, isOpgeschort: true },
-        (testBed) =>
+        (testBed) => {
+          const translateService = testBed.inject(TranslateService);
+          translateService.setTranslation("nl", {
+            "duur-dagen-opschorting": "Opgeschort voor {{duur}} dagen",
+          });
+          translateService.use("nl");
           testQueryClient.setQueryData(
             testBed
               .inject(ZakenService)
               .readOpschortingZaak(opschortbareZaak.uuid).queryKey,
             opschorting,
-          ),
+          );
+        },
       );
-      await waitFor(() =>
-        expect(component["opschorting"]()).toEqual(opschorting),
-      );
-      return { component, opschorting };
+      expect(
+        await screen.findByText(/Opgeschort voor 14 dagen/),
+      ).toBeInTheDocument();
     };
 
     it("does not read the opschorting of a zaak that is not opgeschort", async () => {
@@ -536,20 +535,24 @@ describe(ZaakViewComponent.name, () => {
     });
 
     it("shows the opschorting from the cache when the zaak is opened again", async () => {
-      const { component, opschorting } = await renderWithCachedOpschorting();
+      await renderWithCachedOpschorting();
 
       TestBed.inject(HttpTestingController).expectNone(
         opschortingUrl(opschortbareZaak.uuid),
       );
-      expect(component["opschorting"]()).toEqual(opschorting);
+      expect(screen.getByText(/Opgeschort voor 14 dagen/)).toBeInTheDocument();
     });
 
     it("stops showing the opschorting once the zaak is no longer opgeschort, so the details card drops the expected duration", async () => {
-      const { component } = await renderWithCachedOpschorting();
+      await renderWithCachedOpschorting();
 
       cacheZaak({ ...opschortbareZaak, isOpgeschort: false });
 
-      await waitFor(() => expect(component["opschorting"]()).toBeUndefined());
+      await waitFor(() =>
+        expect(
+          screen.queryByText(/Opgeschort voor 14 dagen/),
+        ).not.toBeInTheDocument(),
+      );
     });
   });
 

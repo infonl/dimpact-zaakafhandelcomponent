@@ -66,7 +66,7 @@ describe(InformatieObjectEditComponent.name, () => {
     type: "text/plain",
   });
 
-  const updateUrl = `/rest/informatieobjecten/informatieobject/${enkelvoudigInformatieObjectVersieGegevens.uuid}?zaak=test-zaak-uuid`;
+  const updateUrl = `/rest/informatieobjecten/informatieobject/${String(enkelvoudigInformatieObjectVersieGegevens.uuid)}?zaak=test-zaak-uuid`;
 
   const mockFormInput = {
     bestand: mockFile,

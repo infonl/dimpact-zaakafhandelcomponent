@@ -81,7 +81,7 @@ export class ParametersStepHumantasksComponent {
   );
 
   protected readonly formulierDefinitieLabel = (id: string | null) =>
-    toI18nKey(`formulier-definitie.${id}`);
+    id ? toI18nKey(`formulier-definitie.${id}`) : "";
   protected readonly groepNaam = (id: string | null) =>
     this.groepenQuery.data()?.find((groep) => groep.id === id)?.naam ?? "";
   protected readonly compareObject = (a: unknown, b: unknown) =>

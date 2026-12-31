@@ -8,7 +8,10 @@
     <mat-panel-title>
       <span class="mr-2">{{ "initiator.panel-title" | translate }}</span>
       @if (bedrijfQuery.isLoading()) {
-        <mat-spinner diameter="14" />
+        <mat-spinner
+          diameter="14"
+          [attr.aria-label]="'msg.loading' | translate"
+        />
       } @else if (bedrijfQuery.error()?.status === 404) {
         <mat-icon
           class="mr-2"
@@ -31,7 +34,7 @@
         <button
           type="button"
           mat-icon-button
-          [disabled]="!profielOphalenMogelijk()"
+          [disabled]="!canFetchProfiel()"
           [title]="'bedrijf.profiel.ophalen' | translate"
           (click)="$event.stopPropagation(); ophalenProfiel()"
         >

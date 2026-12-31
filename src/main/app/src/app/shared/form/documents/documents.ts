@@ -59,7 +59,7 @@ export class ZacDocuments<
 
   protected readonly indicatiesLayout = IndicatiesLayout;
 
-  protected selectLabel = input<string>();
+  protected readonly selectLabel = input<string>();
   readonly viewDocumentInNewTab = input(false, {
     transform: booleanAttribute,
   });

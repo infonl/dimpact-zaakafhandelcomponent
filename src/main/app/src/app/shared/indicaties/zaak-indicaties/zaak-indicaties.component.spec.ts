@@ -80,6 +80,15 @@ describe(ZaakIndicatiesComponent.name, () => {
       expect(chip).toHaveClass("mat-mdc-chip-highlighted");
     });
 
+    it("shows OPSCHORTING without a toelichting when the zaak has no reden van opschorting", async () => {
+      await setup({
+        layout: IndicatiesLayout.COMPACT,
+        zaak: makeZaak({ indicaties: ["OPSCHORTING"] }),
+      });
+
+      expect(chipWithTooltip("indicatie.opschorting")).toBeInTheDocument();
+    });
+
     it("shows HEROPEND as a highlighted 'restart_alt' chip with the status toelichting", async () => {
       await setup({
         layout: IndicatiesLayout.COMPACT,
@@ -183,6 +192,15 @@ describe(ZaakIndicatiesComponent.name, () => {
       );
       expect(within(chip).getByText("update")).toBeInTheDocument();
       expect(chip).not.toHaveClass("mat-mdc-chip-highlighted");
+    });
+
+    it("shows VERLENGD without a toelichting when the zaak has no reden van verlenging", async () => {
+      await setup({
+        layout: IndicatiesLayout.COMPACT,
+        zaak: makeZaak({ indicaties: ["VERLENGD"] }),
+      });
+
+      expect(chipWithTooltip("indicatie.verlengd")).toBeInTheDocument();
     });
 
     it("shows ONTVANGSTBEVESTIGING_NIET_VERSTUURD as a plain 'unsubscribe' chip without toelichting", async () => {

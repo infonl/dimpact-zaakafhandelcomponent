@@ -492,7 +492,7 @@ describe("HumanTaskDoComponent", () => {
         planItem: humanTaskPlanItem,
         buildFormFields: () =>
           Promise.reject(
-            new Error("Onbekende formulierDefinitie for Angular form: FAKE"),
+            new Error("Unknown formulierDefinitie for Angular form: FAKE"),
           ),
       });
 
@@ -500,7 +500,7 @@ describe("HumanTaskDoComponent", () => {
         expect(
           TestBed.inject(FoutAfhandelingService).openFoutDialog,
         ).toHaveBeenCalledWith(
-          "Onbekende formulierDefinitie for Angular form: FAKE",
+          "Unknown formulierDefinitie for Angular form: FAKE",
         ),
       );
     });

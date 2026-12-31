@@ -57,7 +57,7 @@ export class ZacTextarea<
     this.rejectBlankWhenRequired();
   }
 
-  protected maxlength = computed(() =>
+  protected readonly maxlength = computed(() =>
     FormHelper.getValidatorValue("maxLength", this.control() ?? null),
   );
 }

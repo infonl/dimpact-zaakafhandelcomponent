@@ -82,7 +82,7 @@ export class ZacHtmlEditor<
   private readonly domSanitizer = inject(DomSanitizer);
 
   readonly isPlainText = input(false, { transform: booleanAttribute });
-  protected toolbar = input<Toolbar>([
+  protected readonly toolbar = input<Toolbar>([
     ["bold", "italic", "underline"],
     ["blockquote"],
     ["ordered_list", "bullet_list"],
@@ -93,13 +93,13 @@ export class ZacHtmlEditor<
     [],
   ]);
 
-  protected computedToolbar = computed(() =>
+  protected readonly computedToolbar = computed(() =>
     this.isPlainText() ? [] : this.toolbar(),
   );
 
   readonly variables = input<string[]>([]);
 
-  protected editor = computed(() => {
+  protected readonly editor = computed(() => {
     if (!this.isPlainText()) return new Editor();
 
     return new Editor({
@@ -110,7 +110,7 @@ export class ZacHtmlEditor<
     });
   });
 
-  protected maxlength = computed(() =>
+  protected readonly maxlength = computed(() =>
     FormHelper.getValidatorValue("maxLength", this.control() ?? null),
   );
 

@@ -218,7 +218,7 @@ export class ZaakViewComponent
   readonly documentToMove =
     signal<GeneratedType<"RestEnkelvoudigInformatieobject"> | null>(null);
 
-  viewInitialized = signal(false);
+  readonly viewInitialized = signal(false);
 
   readonly actionsSidenav = viewChild.required<MatSidenav>("actionsSidenav");
   readonly sideNavContainer =

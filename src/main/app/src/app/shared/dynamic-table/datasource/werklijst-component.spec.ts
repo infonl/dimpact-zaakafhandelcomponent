@@ -6,10 +6,11 @@
 import { HttpTestingController } from "@angular/common/http/testing";
 import { Component, inject } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { PageEvent } from "@angular/material/paginator";
+import { MatPaginatorModule } from "@angular/material/paginator";
 import { ActivatedRoute } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { render } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
 import { fromPartial } from "src/test-helpers";
 import { sleep } from "../../../../../setupJest";
@@ -19,8 +20,19 @@ import { TabelGegevens } from "../model/tabel-gegevens";
 import { WerklijstComponent } from "./werklijst-component";
 
 @Component({
+  imports: [MatPaginatorModule],
   standalone: true,
-  template: "",
+  template: `
+    <mat-paginator
+      [length]="100"
+      [pageSize]="aantalPerPagina()"
+      [pageSizeOptions]="pageSizeOptions()"
+      (page)="paginatorChanged($event)"
+    />
+    @if (werklijstRechten()?.canInbox) {
+      <p>fakeInbox</p>
+    }
+  `,
 })
 class ConcreteWerklijstComponent extends WerklijstComponent {
   readonly gebruikersvoorkeurenService = inject(GebruikersvoorkeurenService);
@@ -37,8 +49,10 @@ const mockTabelGegevens: TabelGegevens = {
 };
 
 describe(WerklijstComponent.name, () => {
+  const user = userEvent.setup();
+
   async function renderWerklijst() {
-    const { fixture } = await render(ConcreteWerklijstComponent, {
+    await render(ConcreteWerklijstComponent, {
       providers: [
         provideTranslateService(),
         {
@@ -50,48 +64,52 @@ describe(WerklijstComponent.name, () => {
         },
       ],
     });
-    return { component: fixture.componentInstance };
   }
 
-  it("reads aantalPerPagina from route tabelGegevens on init", async () => {
-    const { component } = await renderWerklijst();
+  const pageSize = () => screen.getByRole("combobox");
 
-    expect(component["aantalPerPagina"]()).toBe(25);
+  it("reads aantalPerPagina from route tabelGegevens on init", async () => {
+    await renderWerklijst();
+
+    await waitFor(() => expect(pageSize()).toHaveTextContent("25"));
   });
 
   it("reads pageSizeOptions from route tabelGegevens on init", async () => {
-    const { component } = await renderWerklijst();
+    await renderWerklijst();
 
-    expect(component["pageSizeOptions"]()).toEqual([10, 25, 50]);
+    await user.click(pageSize());
+
+    expect(
+      screen
+        .getAllByRole("option")
+        .map(({ textContent }) => textContent.trim()),
+    ).toEqual(["10", "25", "50"]);
   });
 
   it("reads werklijstRechten from route tabelGegevens on init", async () => {
-    const { component } = await renderWerklijst();
+    await renderWerklijst();
 
-    expect(component["werklijstRechten"]()).toEqual(
-      mockTabelGegevens.werklijstRechten,
-    );
+    expect(screen.getByText("fakeInbox")).toBeInTheDocument();
   });
 
   it("stores the new page size under the werklijst of the route, the one it read its page size for", async () => {
-    const { component } = await renderWerklijst();
-    const event: PageEvent = { pageIndex: 0, pageSize: 50, length: 100 };
+    await renderWerklijst();
 
-    component["paginatorChanged"](event);
+    await user.click(pageSize());
+    await user.click(screen.getByRole("option", { name: "50" }));
     await sleep();
 
     const request = TestBed.inject(HttpTestingController).expectOne(
       "/rest/gebruikersvoorkeuren/aantal-per-pagina/MIJN_TAKEN/50",
     );
     expect(request.request.method).toBe("PUT");
-    expect(component["aantalPerPagina"]()).toBe(50);
+    await waitFor(() => expect(pageSize()).toHaveTextContent("50"));
   });
 
-  it("does not store the page size when it is unchanged", async () => {
-    const { component } = await renderWerklijst();
-    const event: PageEvent = { pageIndex: 1, pageSize: 25, length: 100 };
+  it("does not store the page size when the user goes to another page", async () => {
+    await renderWerklijst();
 
-    component["paginatorChanged"](event);
+    await user.click(screen.getByRole("button", { name: "Next page" }));
     await sleep();
 
     TestBed.inject(HttpTestingController).expectNone(() => true);

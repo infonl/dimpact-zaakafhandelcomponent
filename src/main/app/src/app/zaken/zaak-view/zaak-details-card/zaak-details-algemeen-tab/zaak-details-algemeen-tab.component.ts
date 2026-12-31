@@ -99,16 +99,14 @@ export class ZaakDetailsAlgemeenTabComponent {
       },
       {
         show: zaak.archiefNominatie === "VERNIETIGEN",
-        label: toI18nKey(`archief-nominatie.datum.${zaak.archiefNominatie}`),
+        label: "archief-nominatie.datum.vernietigen",
         value: zaak.archiefActiedatum ?? null,
         format: "date",
       },
       {
         show: zaak.archiefNominatie === "BLIJVEND_BEWAREN",
         label: "archief-nominatie",
-        value: this.translate.instant(
-          toI18nKey(`archief-nominatie.${zaak.archiefNominatie}`),
-        ),
+        value: this.translate.instant("archief-nominatie.blijvend-bewaren"),
       },
     ];
 

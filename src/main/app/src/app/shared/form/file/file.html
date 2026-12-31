@@ -81,6 +81,7 @@
       #fileInput
       hidden="hidden"
       type="file"
+      [attr.aria-label]="'actie.bestand.kiezen' | translate"
       [accept]="allowedFormats().join(',')"
       [disabled]="isAllowedFormatsUnavailable()"
       (change)="selectedFile($event)"

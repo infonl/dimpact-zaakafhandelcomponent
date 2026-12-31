@@ -46,7 +46,9 @@ export class ZacDate<
   Key extends keyof Form,
   Option extends Form[Key]["value"],
 > extends SingleInputFormField<Form, Key, Option> {
-  protected showAmountOfDays = input(false, { transform: booleanAttribute });
+  protected readonly showAmountOfDays = input(false, {
+    transform: booleanAttribute,
+  });
 
   /**
    * To set the minimum date for the datepicker use the `Validators.min` property.

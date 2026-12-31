@@ -63,7 +63,7 @@
           (click)="download()"
         >
           @if (downloadMutation.isPending()) {
-            <mat-spinner diameter="24" />
+            <mat-spinner diameter="24" aria-hidden="true" />
           } @else {
             <mat-icon>download</mat-icon>
           }

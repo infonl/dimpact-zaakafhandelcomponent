@@ -163,19 +163,22 @@ describe(ZacAutoComplete.name, () => {
     });
   });
 
-  describe("reset()", () => {
-    it("should clear the form control value and reset filtered options", async () => {
+  describe("the clear button", () => {
+    it("should clear the value and offer all options again", async () => {
       const form = createTestForm();
       form.controls.option.setValue(testOptions[0]);
-      const { component } = await renderAutoComplete({
+      const { user } = await renderAutoComplete({
         form,
         optionDisplayValue: "name",
       });
 
-      component.reset();
+      await user.click(
+        screen.getByRole("button", { name: "actie.wissen.aria-label" }),
+      );
+      await user.click(combobox());
 
       expect(form.controls.option.value).toBeNull();
-      expect(component["filteredOptions"]()).toEqual(testOptions);
+      expect(screen.getAllByRole("option")).toHaveLength(testOptions.length);
     });
   });
 });

@@ -518,7 +518,7 @@ export class FormioSetupService {
     const rowLink = parentZacType ? ROW_LINKS[parentZacType] : undefined;
     if (!rowLink) {
       throw new Error(
-        `No row link registered for parent "${parentZacType}". A ${zacType} ` +
+        `No row link registered for parent "${String(parentZacType)}". A ${zacType} ` +
           `column takes its route from the datagrid holding it.`,
       );
     }
@@ -715,7 +715,7 @@ export class FormioSetupService {
     };
     component.clearOnHide = true;
     component.logic = resultaattypesWithEigenschap.map((resultaattype) => ({
-      name: `brondatum label ${resultaattype.naam}`,
+      name: `brondatum label ${resultaattype.naam ?? ""}`,
       trigger: {
         type: "json",
         json: { "==": [chosenResultaattype, resultaattype.naam] },

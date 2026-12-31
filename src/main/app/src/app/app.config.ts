@@ -95,11 +95,10 @@ export const appConfig: ApplicationConfig = {
     provideZacDateAdapter(),
     {
       provide: MAT_DIALOG_DEFAULT_OPTIONS,
-      useValue: {
-        ...new MatDialogConfig(),
+      useValue: Object.assign(new MatDialogConfig(), {
         width: "650px",
         autoFocus: "dialog",
-      },
+      }),
     },
     {
       provide: MAT_SNACK_BAR_DEFAULT_OPTIONS,

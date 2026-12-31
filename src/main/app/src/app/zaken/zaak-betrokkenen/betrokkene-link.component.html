@@ -7,7 +7,9 @@
   (bedrijfQuery.isLoading() && !persoonQuery.data()) ||
   (persoonQuery.isLoading() && !bedrijfQuery.data())
 ) {
-  <div class="mx-3 d-inline-block"><mat-spinner diameter="18" /></div>
+  <div class="mx-3 d-inline-block">
+    <mat-spinner diameter="18" [attr.aria-label]="'msg.loading' | translate" />
+  </div>
 }
 
 @if (persoonQuery.data()) {

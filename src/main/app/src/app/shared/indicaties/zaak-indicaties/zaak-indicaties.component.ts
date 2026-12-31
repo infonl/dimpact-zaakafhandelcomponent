@@ -47,7 +47,7 @@ export class ZaakIndicatiesComponent extends IndicatiesComponent {
             new IndicatieItem(
               indicatie,
               "pause",
-              `${this.translateService.instant("reden")}: ${this.getRedenOpschorting()}`,
+              this.toRedenToelichting(this.getRedenOpschorting()),
             ).temporary(),
           );
           break;
@@ -83,7 +83,7 @@ export class ZaakIndicatiesComponent extends IndicatiesComponent {
             new IndicatieItem(
               indicatie,
               "update",
-              `${this.translateService.instant("reden")}: ${this.getRedenVerlenging()}`,
+              this.toRedenToelichting(this.getRedenVerlenging()),
             ),
           );
           break;
@@ -96,11 +96,13 @@ export class ZaakIndicatiesComponent extends IndicatiesComponent {
     return indicatieItems;
   }
 
+  private toRedenToelichting(reden: string | null | undefined) {
+    return reden ? `${this.translateService.instant("reden")}: ${reden}` : "";
+  }
+
   private getRedenOpschorting() {
     return (
-      this.zaakZoekObject()?.redenOpschorting ??
-      this.zaak()?.redenOpschorting ??
-      ""
+      this.zaakZoekObject()?.redenOpschorting ?? this.zaak()?.redenOpschorting
     );
   }
 
