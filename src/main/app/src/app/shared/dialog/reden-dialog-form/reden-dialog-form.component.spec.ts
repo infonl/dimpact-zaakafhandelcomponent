@@ -53,6 +53,8 @@ describe(RedenDialogFormComponent.name, () => {
   const submitButton = () => screen.getByRole("button", { name: "actie.ja" });
   const cancelButton = () =>
     screen.getByRole("button", { name: "actie.annuleren" });
+  const closeButton = () =>
+    screen.getByRole("button", { name: "actie.sluiten" });
 
   async function submitReden(reden = "een geldige reden") {
     await user.type(redenField(), reden);
@@ -118,6 +120,9 @@ describe(RedenDialogFormComponent.name, () => {
     await submitReden();
 
     await waitFor(() => expect(dialogRefMock.disableClose).toBe(true));
+    expect(submitButton()).toBeDisabled();
+    expect(cancelButton()).toBeDisabled();
+    expect(closeButton()).toBeDisabled();
   });
 
   it("closes with true when confirming without a write", async () => {
@@ -134,14 +139,6 @@ describe(RedenDialogFormComponent.name, () => {
     await user.click(cancelButton());
 
     expect(dialogRefMock.close).toHaveBeenCalledWith(false);
-  });
-
-  it("cannot be cancelled while the mutation is pending", async () => {
-    await setupWithPendingWrite();
-
-    await submitReden();
-
-    await waitFor(() => expect(cancelButton()).toBeDisabled());
   });
 
   it("applies the provided label, button labels and maxlength", async () => {
