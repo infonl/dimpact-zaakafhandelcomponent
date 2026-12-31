@@ -36,7 +36,7 @@ describe(SideNavComponent.name, () => {
 
   describe("menu item rendering", () => {
     it("should render header menu items", async () => {
-      const headerItem: MenuItem = {
+      const headerItem = {
         type: MenuItemType.HEADER,
         title: "test.header",
         icon: "home",
@@ -50,7 +50,7 @@ describe(SideNavComponent.name, () => {
     });
 
     it("should render divider after header menu items", async () => {
-      const headerItem: MenuItem = {
+      const headerItem = {
         type: MenuItemType.HEADER,
         title: "test.header",
         icon: "home",
@@ -242,7 +242,7 @@ describe(SideNavComponent.name, () => {
     });
 
     it("should display header icon when menu is closed", async () => {
-      const headerItem: MenuItem = {
+      const headerItem = {
         type: MenuItemType.HEADER,
         title: "test.header",
         icon: "folder",
@@ -256,7 +256,7 @@ describe(SideNavComponent.name, () => {
     });
 
     it("should use default icon for header when no icon provided", async () => {
-      const headerItem: MenuItem = {
+      const headerItem = {
         type: MenuItemType.HEADER,
         title: "test.header",
       } as MenuItem;

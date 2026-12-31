@@ -14,7 +14,12 @@ import {
   untracked,
   viewChild,
 } from "@angular/core";
-import { FormBuilder, FormGroup, Validators } from "@angular/forms";
+import {
+  FormBuilder,
+  FormControl,
+  FormGroup,
+  Validators,
+} from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatCardModule } from "@angular/material/card";
 import { MatDividerModule } from "@angular/material/divider";
@@ -597,13 +602,11 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
 
     taak.taakdocumenten.push(informatieobject.uuid);
 
-    const control = this.form.get("bijlagen");
+    const control = this.form.get("bijlagen") as FormControl<
+      GeneratedType<"RestEnkelvoudigInformatieobject">[] | null
+    > | null;
     if (!control) return;
-    const newAttachments = [
-      ...((control.value as
-        GeneratedType<"RestEnkelvoudigInformatieobject">[] | null) ?? []),
-      informatieobject,
-    ];
+    const newAttachments = [...(control.value ?? []), informatieobject];
     this.formFields.update((fields) =>
       fields.map((field) =>
         field.type === "documents" && field.key === "bijlagen"
@@ -611,7 +614,7 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
           : field,
       ),
     );
-    control.setValue(newAttachments as never);
+    control.setValue(newAttachments);
   }
 
   documentCreated() {

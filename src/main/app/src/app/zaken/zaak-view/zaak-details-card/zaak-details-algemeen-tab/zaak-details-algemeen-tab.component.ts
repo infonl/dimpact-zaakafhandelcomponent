@@ -70,7 +70,7 @@ export class ZaakDetailsAlgemeenTabComponent {
       },
       {
         label: "registratiedatum",
-        value: zaak.registratiedatum ?? null,
+        value: zaak.registratiedatum,
         format: "date",
       },
       {
@@ -80,13 +80,13 @@ export class ZaakDetailsAlgemeenTabComponent {
       {
         show: Boolean(zaak.einddatum),
         label: "einddatum",
-        value: zaak.einddatum ?? null,
+        value: zaak.einddatum,
         format: "date",
       },
       {
         show: Boolean(zaak.startdatumBewaartermijn),
         label: "startdatum-bewaartermijn",
-        value: zaak.startdatumBewaartermijn ?? null,
+        value: zaak.startdatumBewaartermijn,
         format: "date",
       },
       {
@@ -100,7 +100,7 @@ export class ZaakDetailsAlgemeenTabComponent {
       {
         show: zaak.archiefNominatie === "VERNIETIGEN",
         label: "archief-nominatie.datum.vernietigen",
-        value: zaak.archiefActiedatum ?? null,
+        value: zaak.archiefActiedatum,
         format: "date",
       },
       {
@@ -119,7 +119,7 @@ export class ZaakDetailsAlgemeenTabComponent {
   ) {
     if (!afleidingswijze) return null;
     // Workaround: the value returned from the backend is lowercase and generated TypeScript types expect uppercase.
-    const afleidingswijzeBrondatum: string = afleidingswijze.toUpperCase();
+    const afleidingswijzeBrondatum = afleidingswijze.toUpperCase();
 
     if (afleidingswijzeBrondatum === "EIGENSCHAP") {
       return zaak.resultaat?.resultaattype?.datumKenmerkOmschrijving ?? null;

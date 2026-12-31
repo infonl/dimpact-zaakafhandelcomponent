@@ -173,14 +173,13 @@ export class SmartDocumentsFormComponent {
     if (!data) return [];
     return data.map((group) => ({
       ...group,
-      templates:
-        group.templates?.map((template) => ({
-          ...template,
-          informatieObjectTypeUUID:
-            "informatieObjectTypeUUID" in template
-              ? template.informatieObjectTypeUUID
-              : "",
-        })) ?? undefined,
+      templates: group.templates?.map((template) => ({
+        ...template,
+        informatieObjectTypeUUID:
+          "informatieObjectTypeUUID" in template
+            ? template.informatieObjectTypeUUID
+            : "",
+      })),
       groups: group.groups ? this.convertApiData(group.groups) : undefined,
     }));
   }
