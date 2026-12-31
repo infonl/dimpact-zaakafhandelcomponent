@@ -109,7 +109,7 @@ describe(BreadcrumbsComponent.name, () => {
               },
               {
                 path: ":id",
-                title: (route) => `Taak ${route.paramMap.get("id")}`,
+                title: (route) => `Taak ${String(route.paramMap.get("id"))}`,
                 data: BREADCRUMB_DETAIL,
                 component: PageStubComponent,
               },

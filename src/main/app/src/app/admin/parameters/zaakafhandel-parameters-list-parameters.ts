@@ -10,28 +10,34 @@ import { ZaakafhandelParametersListQuery } from "../zaakafhandel-parameters.serv
 
 export const ZAAKAFHANDELPARAMETERS_PAGE_SIZE = 25;
 
-export class ZaakafhandelParametersListParameters {
-  page = 0;
-  valide: ToggleSwitchOptions = ToggleSwitchOptions.CHECKED;
-  geldig: ToggleSwitchOptions = ToggleSwitchOptions.CHECKED;
-  zaaktype: GeneratedType<"RestZaaktypeFilterOptie"> | null = null;
+export type ZaakafhandelParametersListParameters = {
+  page: number;
+  sort: string;
+  order: SortDirection;
+  valide: ToggleSwitchOptions;
+  geldig: ToggleSwitchOptions;
+  zaaktype: GeneratedType<"RestZaaktypeFilterOptie"> | null;
   processDefinition: Partial<
     GeneratedType<"RestProcessDefinitionOverzicht">
-  > | null = null;
-  beginGeldigheid: GeneratedType<"RestDateRange"> = {
-    from: null,
-    through: null,
-  };
-  eindeGeldigheid: GeneratedType<"RestDateRange"> = {
-    from: null,
-    through: null,
-  };
+  > | null;
+  beginGeldigheid: GeneratedType<"RestDateRange">;
+  eindeGeldigheid: GeneratedType<"RestDateRange">;
+};
 
-  constructor(
-    public sort: string,
-    public order: SortDirection,
-  ) {}
-}
+export const defaultListParameters = (
+  sort: string,
+  order: SortDirection,
+): ZaakafhandelParametersListParameters => ({
+  page: 0,
+  sort,
+  order,
+  valide: ToggleSwitchOptions.CHECKED,
+  geldig: ToggleSwitchOptions.CHECKED,
+  zaaktype: null,
+  processDefinition: null,
+  beginGeldigheid: { from: null, through: null },
+  eindeGeldigheid: { from: null, through: null },
+});
 
 const sortFields = {
   valide: "VALIDE",

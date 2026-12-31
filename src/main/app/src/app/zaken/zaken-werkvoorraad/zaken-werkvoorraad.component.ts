@@ -189,7 +189,7 @@ export class ZakenWerkvoorraadComponent
     "error",
   );
 
-  protected zakenLoading = signal(false);
+  protected readonly zakenLoading = signal(false);
   private toekenning:
     | {
         groep?: GeneratedType<"RestGroup">;

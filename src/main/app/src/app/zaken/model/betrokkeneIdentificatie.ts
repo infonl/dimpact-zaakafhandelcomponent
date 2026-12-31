@@ -89,7 +89,9 @@ export class BetrokkeneIdentificatie implements GeneratedType<"BetrokkeneIdentif
         case "BSN":
           return betrokkene.type as GeneratedType<"IdentificatieType">;
         default:
-          throw new Error(`Unsupported betrokkene type "${betrokkene.type}"`);
+          throw new Error(
+            `Unsupported betrokkene type "${String(betrokkene.type)}"`,
+          );
       }
     }
 

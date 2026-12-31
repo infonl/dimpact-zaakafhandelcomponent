@@ -66,7 +66,7 @@ export class BedrijfViewComponent {
 
   protected readonly profielFoutmelding = this.kvkProfiel.foutmelding;
 
-  protected readonly profielOphalenMogelijk = computed(
+  protected readonly canFetchProfiel = computed(
     () =>
       !!this.profielAanvraag() &&
       (!this.profielOpgevraagd() || !!this.profielFoutmelding()),

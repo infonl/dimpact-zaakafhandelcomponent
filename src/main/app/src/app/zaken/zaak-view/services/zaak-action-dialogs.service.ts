@@ -101,7 +101,7 @@ export class ZaakActionDialogsService {
         };
       default:
         throw new Error(
-          `Niet bestaande UserEventListenerActie: ${planItem.userEventListenerActie}`,
+          `Unknown UserEventListenerActie: ${String(planItem.userEventListenerActie)}`,
         );
     }
   }

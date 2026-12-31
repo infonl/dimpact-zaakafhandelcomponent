@@ -46,7 +46,7 @@ describe(injectAfzenders.name, () => {
   async function expectOffered(afzenders: GeneratedType<"RestZaakAfzender">[]) {
     for (const { mail, isDefaultMail } of afzenders) {
       expect(
-        await screen.findByText(`${mail} default: ${isDefaultMail}`),
+        await screen.findByText(`${mail} default: ${String(isDefaultMail)}`),
       ).toBeInTheDocument();
     }
   }

@@ -43,7 +43,7 @@ describe(BedrijfsgegevensComponent.name, () => {
     vestigingsnummer: "12345678",
   });
 
-  const vestigingUrl = `/rest/klanten/vestiging/${betrokkeneIdentificatie.vestigingsnummer}/${betrokkeneIdentificatie.kvkNummer}`;
+  const vestigingUrl = "/rest/klanten/vestiging/12345678/12345678";
 
   const testZaak = fromPartial<GeneratedType<"RestZaak">>({
     initiatorIdentificatie: betrokkeneIdentificatie,

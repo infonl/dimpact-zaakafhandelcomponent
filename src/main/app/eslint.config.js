@@ -290,7 +290,7 @@ module.exports = defineConfig(
         {
           preferInputSignals: true,
           preferQuerySignals: false,
-          preferReadonlySignalProperties: false,
+          preferReadonlySignalProperties: true,
         },
       ],
       "@angular-eslint/prefer-output-emitter-ref": "error",
@@ -302,11 +302,6 @@ module.exports = defineConfig(
       "@typescript-eslint/no-unsafe-class-instance-assignment": "off",
       // StaleTimes is easier to read as minutes times seconds.
       "@typescript-eslint/prefer-literal-enum-member": "off",
-      "@typescript-eslint/no-misused-spread": [
-        "error",
-        // These classes only hold data.
-        { allow: ["MatDialogConfig", "ZaakafhandelParametersListParameters"] },
-      ],
       // Its fix is a non-null assertion, which no-non-null-assertion rejects.
       "@typescript-eslint/non-nullable-type-assertion-style": "off",
       "@typescript-eslint/consistent-type-definitions": ["error", "type"],
@@ -338,7 +333,14 @@ module.exports = defineConfig(
       ],
       "@typescript-eslint/restrict-template-expressions": [
         "error",
-        { allowNumber: true },
+        {
+          allowAny: false,
+          allowBoolean: false,
+          allowNever: false,
+          allowNullish: false,
+          allowNumber: true,
+          allowRegExp: false,
+        },
       ],
       // Angular's Validators are static methods that do not use this.
       "@typescript-eslint/unbound-method": ["error", { ignoreStatic: true }],

@@ -107,13 +107,13 @@ describe("TaakFormulierenService", () => {
 
       await expect(
         service.getAngularRequestFormBuilder(mockZaak, planItem),
-      ).rejects.toThrow("Onbekende formulierDefinitie for Angular form");
+      ).rejects.toThrow("Unknown formulierDefinitie for Angular form");
     });
 
     it("should throw when planItem is undefined", async () => {
       await expect(
         service.getAngularRequestFormBuilder(mockZaak, undefined),
-      ).rejects.toThrow("Onbekende formulierDefinitie for Angular form");
+      ).rejects.toThrow("Unknown formulierDefinitie for Angular form");
     });
 
     it("should delegate to documentVerzendenPostTaskForm for DOCUMENT_VERZENDEN_POST", async () => {
@@ -142,7 +142,7 @@ describe("TaakFormulierenService", () => {
 
     it("should throw for an unknown formulierDefinitieId", () => {
       expect(() => service.getAngularTaskForm("UNKNOWN")).toThrow(
-        "Onbekende formulierDefinitie for Angular",
+        "Unknown formulierDefinitie for Angular",
       );
     });
   });

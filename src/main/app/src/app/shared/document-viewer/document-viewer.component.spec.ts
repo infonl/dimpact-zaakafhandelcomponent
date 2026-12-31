@@ -29,7 +29,7 @@ describe(DocumentViewerComponent.name, () => {
   ) => {
     const getPreviewUrl = jest.fn(
       (uuid: string, versie?: number | null) =>
-        `https://fake.preview/${uuid}/${versie}`,
+        `https://fake.preview/${uuid}/${String(versie)}`,
     );
 
     const { rerender } = await render(DocumentViewerComponent, {

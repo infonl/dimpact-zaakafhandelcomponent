@@ -48,7 +48,7 @@ export class ZacInput<
    * When a `displayValue` is declared, the `input` will be hidden, and it will use an overlay for the value.
    * The input will also be put in a `readonly` mode.
    */
-  public displayValue = input<DisplayValue>();
+  public readonly displayValue = input<DisplayValue>();
 
   protected readonly maxlength = computed(() =>
     FormHelper.getValidatorValue("maxLength", this.control() ?? null),

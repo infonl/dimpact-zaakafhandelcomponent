@@ -92,9 +92,8 @@ export class ZaakBetrokkeneListComponent {
           staleTime: "static",
         });
         let gegevens = persoon.naam ?? "";
-        if (persoon.geboortedatum) {
-          gegevens += `, ${this.datumPipe.transform(persoon.geboortedatum)}`;
-        }
+        const geboortedatum = this.datumPipe.transform(persoon.geboortedatum);
+        if (geboortedatum) gegevens += `, ${geboortedatum}`;
         if (persoon.verblijfplaats) gegevens += `,\n${persoon.verblijfplaats}`;
         this.setBetrokkeneGegevens(betrokkene, gegevens);
         break;

@@ -34,7 +34,7 @@
         <button
           type="button"
           mat-icon-button
-          [disabled]="!profielOphalenMogelijk()"
+          [disabled]="!canFetchProfiel()"
           [title]="'bedrijf.profiel.ophalen' | translate"
           (click)="$event.stopPropagation(); ophalenProfiel()"
         >

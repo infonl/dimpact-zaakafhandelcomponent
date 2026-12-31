@@ -145,7 +145,7 @@ export class TakenWerkvoorraadComponent
     "error",
   );
 
-  protected takenLoading = signal(false);
+  protected readonly takenLoading = signal(false);
   private toekenning?: {
     groep?: GeneratedType<"RestGroup">;
     medewerker?: GeneratedType<"RestUser">;

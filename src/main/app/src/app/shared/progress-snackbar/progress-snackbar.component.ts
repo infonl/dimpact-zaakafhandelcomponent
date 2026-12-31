@@ -27,7 +27,7 @@ export class ProgressSnackbar {
     message: string;
   }>(MAT_SNACK_BAR_DATA);
 
-  progressMode = computed<ProgressBarMode>(() => {
+  readonly progressMode = computed<ProgressBarMode>(() => {
     const percentage = this.data.progressPercentage();
     return percentage === 100 || percentage === 0 ? "query" : "determinate";
   });

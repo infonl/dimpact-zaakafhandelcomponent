@@ -72,8 +72,33 @@ describe("mapTaskdataToTaskInformation", () => {
     });
 
     expect(() => mapTaskdataToTaskInformation({}, taak)).toThrow(
-      "Onbekend formulier: UNKNOWN",
+      "Unknown formulierDefinitie: UNKNOWN",
     );
+  });
+
+  it.each([undefined, null])(
+    "names the missing form in the error when formulierDefinitieId is %s",
+    (formulierDefinitieId) => {
+      const taak = fromPartial<GeneratedType<"RestTask">>({
+        formulierDefinitieId,
+      });
+
+      expect(() => mapTaskdataToTaskInformation({}, taak)).toThrow(
+        `Unknown formulierDefinitie: ${String(formulierDefinitieId)}`,
+      );
+    },
+  );
+
+  it("gives empty texts when the task data has no uitkomst, bijlagen or toelichting", () => {
+    const taak = fromPartial<GeneratedType<"RestTask">>({
+      formulierDefinitieId: "GOEDKEUREN",
+    });
+
+    expect(mapTaskdataToTaskInformation({}, taak)).toEqual({
+      uitkomst: "",
+      bijlagen: "",
+      opmerking: "",
+    });
   });
 });
 
@@ -141,6 +166,50 @@ describe("mapFormGroupToTaskData", () => {
       akkoord: "true",
       verzonden: "false",
     });
+  });
+
+  it.each([
+    { description: "null", value: null, expected: "" },
+    { description: "undefined", value: undefined, expected: "" },
+    { description: "an empty text", value: "", expected: "" },
+    { description: "a text", value: "fakeText", expected: "fakeText" },
+    { description: "a text with spaces", value: " a  b ", expected: " a  b " },
+    { description: "the text false", value: "false", expected: "false" },
+    { description: "zero", value: 0, expected: "0" },
+    { description: "a negative number", value: -1, expected: "-1" },
+    { description: "a decimal number", value: 1.5, expected: "1.5" },
+    { description: "a bigint", value: BigInt(12), expected: "12" },
+    { description: "no documents", value: [], expected: "" },
+    {
+      description: "the content of the text editor",
+      value: { body: "<p>fakeBody</p>" },
+      expected: "<p>fakeBody</p>",
+    },
+    {
+      description: "an option with a boolean value",
+      value: { key: "fakeKey", value: false },
+      expected: "false",
+    },
+    {
+      description: "any other object",
+      value: { id: "fakeId", naam: "fakeNaam" },
+      expected: '{"id":"fakeId","naam":"fakeNaam"}',
+    },
+  ])(
+    "puts $description in the task data as '$expected'",
+    ({ value, expected }) => {
+      const formGroup = new FormGroup({ veld: new FormControl(value) });
+
+      expect(mapFormGroupToTaskData(formGroup, {})).toEqual({ veld: expected });
+    },
+  );
+
+  it("puts a disabled control in the task data", () => {
+    const formGroup = new FormGroup({
+      akkoord: new FormControl({ value: true, disabled: true }),
+    });
+
+    expect(mapFormGroupToTaskData(formGroup, {})).toEqual({ akkoord: "true" });
   });
 
   it("leaves the ignored keys out of the task data", () => {
