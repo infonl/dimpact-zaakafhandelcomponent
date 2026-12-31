@@ -204,6 +204,43 @@ describe(ZoekopdrachtComponent.name, () => {
         makeZoekFilters({ filtersType: "InboxDocumentListParameters" }),
         false,
       ],
+      [
+        "offers to clear the filters when the type of a productaanvraag is set",
+        makeZoekFilters({
+          filtersType: "InboxProductaanvraagListParameters",
+          type: "fakeType",
+        }),
+        true,
+      ],
+      [
+        "offers to clear the filters when the initiator of a productaanvraag is set",
+        makeZoekFilters({
+          filtersType: "InboxProductaanvraagListParameters",
+          initiatorID: "fakeInitiatorId",
+        }),
+        true,
+      ],
+      [
+        "offers to clear the filters when productaanvragen are filtered from a date",
+        makeZoekFilters({
+          filtersType: "InboxProductaanvraagListParameters",
+          ontvangstdatum: { from: "2026-01-15" },
+        }),
+        true,
+      ],
+      [
+        "offers to clear the filters when productaanvragen are filtered up to a date",
+        makeZoekFilters({
+          filtersType: "InboxProductaanvraagListParameters",
+          ontvangstdatum: { through: "2026-03-31" },
+        }),
+        true,
+      ],
+      [
+        "cannot clear the filters when no productaanvraag filter is set",
+        makeZoekFilters({ filtersType: "InboxProductaanvraagListParameters" }),
+        false,
+      ],
     ])(
       "%s",
       async (
