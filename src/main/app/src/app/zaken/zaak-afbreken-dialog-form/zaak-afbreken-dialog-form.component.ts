@@ -55,14 +55,12 @@ export class ZaakAfbrekenDialogFormComponent {
 
   protected submit() {
     const reden = this.form.controls.reden.value;
-    if (!this.form.valid || !this.form.dirty || this.loading() || !reden)
-      return;
+    if (!reden) return;
 
     this.write.run(reden);
   }
 
   protected close() {
-    if (this.loading()) return;
     this.dialogRef.close(false);
   }
 }

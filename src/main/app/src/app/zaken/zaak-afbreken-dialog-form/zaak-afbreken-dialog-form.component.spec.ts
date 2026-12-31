@@ -104,6 +104,7 @@ describe(ZaakAfbrekenDialogFormComponent.name, () => {
     await user.click(submitButton());
 
     await waitFor(() => expect(dialogRefMock.disableClose).toBe(true));
+    expect(submitButton()).toBeDisabled();
     expect(cancelButton()).toBeDisabled();
     expect(closeButton()).toBeDisabled();
     expect(dialogRefMock.close).not.toHaveBeenCalled();
