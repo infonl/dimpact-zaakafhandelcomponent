@@ -15,6 +15,7 @@ import {
 } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { map } from "rxjs";
+import { SortDirectionPipe } from "../../shared/pipes/sort-direction.pipe";
 
 import { SelectionModel } from "@angular/cdk/collections";
 import { CdkDrag, CdkDropList } from "@angular/cdk/drag-drop";
@@ -80,6 +81,7 @@ import { ZakenWerkvoorraadDatasource } from "./zaken-werkvoorraad-datasource";
 
 @Component({
   imports: [
+    SortDirectionPipe,
     DetailExpandComponent,
     ZaakIdentificatieComponent,
     CdkDrag,

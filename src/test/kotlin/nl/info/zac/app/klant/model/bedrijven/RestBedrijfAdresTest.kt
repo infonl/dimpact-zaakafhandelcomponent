@@ -356,6 +356,29 @@ class RestBedrijfAdresTest : BehaviorSpec({
         }
     }
 
+    given("a vestigingsprofiel address and a basisprofiel address with a type that ZAC does not know") {
+        val vestigingsprofielAdres = Adres().apply {
+            type = "fakeUnknownType"
+            volledigAdres = "fakeVolledigAdres1"
+        }
+        val basisprofielAdres = BasisprofielAdres().apply {
+            type = "fakeUnknownType"
+            volledigAdres = "fakeVolledigAdres2"
+        }
+
+        `when`("they are converted to RestBedrijfAdres") {
+            val restBedrijfAdressen = listOf(
+                vestigingsprofielAdres.toRestBedrijfAdres(),
+                basisprofielAdres.toRestBedrijfAdres()
+            )
+
+            then("the addresses are kept without a type, so that the rest of the bedrijfsprofiel stays available") {
+                restBedrijfAdressen.map { it.type } shouldBe listOf(null, null)
+                restBedrijfAdressen.map { it.volledigAdres } shouldBe listOf("fakeVolledigAdres1", "fakeVolledigAdres2")
+            }
+        }
+    }
+
     given("the string 'ja'") {
         `when`("isIndicatie is called") {
             then("returns true") {

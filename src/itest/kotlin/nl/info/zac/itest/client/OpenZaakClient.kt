@@ -9,13 +9,13 @@ import com.auth0.jwt.algorithms.Algorithm.HMAC256
 import io.kotest.matchers.shouldBe
 import nl.info.zac.itest.config.ItestConfiguration.BRON_ORGANISATIE
 import nl.info.zac.itest.config.ItestConfiguration.DOCUMENT_FILE_TITLE
-import nl.info.zac.itest.config.ItestConfiguration.DOCUMENT_STATUS_IN_BEWERKING
 import nl.info.zac.itest.config.ItestConfiguration.FAKE_AUTHOR_NAME
 import nl.info.zac.itest.config.ItestConfiguration.INFORMATIE_OBJECT_TYPE_BIJLAGE_UUID
 import nl.info.zac.itest.config.ItestConfiguration.OPEN_NOTIFICATIONS_API_SECRET_KEY
 import nl.info.zac.itest.config.ItestConfiguration.OPEN_ZAAK_BASE_URI
 import nl.info.zac.itest.config.ItestConfiguration.OPEN_ZAAK_CLIENT_ID
 import nl.info.zac.itest.config.ItestConfiguration.OPEN_ZAAK_CLIENT_SECRET
+import nl.info.zac.itest.config.ItestConfiguration.OPEN_ZAAK_DOCUMENT_STATUS_IN_BEWERKING
 import nl.info.zac.itest.config.ItestConfiguration.OPEN_ZAAK_EXTERNAL_URI
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
 import nl.info.zac.itest.util.todayInUtc
@@ -229,7 +229,7 @@ class OpenZaakClient(
                 "bestandsnaam" to fileName,
                 "bestandsomvang" to file.length(),
                 "vertrouwelijkheidaanduiding" to vertrouwelijkheidaanduiding,
-                "status" to DOCUMENT_STATUS_IN_BEWERKING
+                "status" to OPEN_ZAAK_DOCUMENT_STATUS_IN_BEWERKING
             )
         ).toString()
         return itestHttpClient.performZgwApiPostRequest(

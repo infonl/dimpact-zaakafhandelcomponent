@@ -5,15 +5,15 @@
 package nl.info.zac.app.informatieobjecten.model
 
 import nl.info.client.zgw.drc.model.generated.Ondertekening
+import nl.info.zac.app.shared.toNullableEnumWithSameName
 import java.time.LocalDate
-import java.util.Locale
 
 data class RestOndertekening(
-    val soort: String,
+    val soort: RestOndertekeningSoort?,
     val datum: LocalDate
 )
 
 fun Ondertekening.toRestOndertekening() = RestOndertekening(
-    soort = this@toRestOndertekening.getSoort().name.lowercase(Locale.getDefault()),
-    datum = this@toRestOndertekening.getDatum()
+    soort = getSoort().toNullableEnumWithSameName<RestOndertekeningSoort>(),
+    datum = getDatum()
 )

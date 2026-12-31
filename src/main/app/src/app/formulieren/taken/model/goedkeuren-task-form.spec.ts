@@ -162,7 +162,7 @@ describe(GoedkeurenTaskForm.name, () => {
         >({
           uuid: "doc-uuid-signed",
           titel: "Signed document",
-          ondertekening: { soort: "digitaal", datum: "2026-01-01" },
+          ondertekening: { soort: "DIGITAAL", datum: "2026-01-01" },
         });
         listEnkelvoudigInformatieobjectenSpy.mockReturnValue(
           createQueryOptions([mockDocument1, signedDocument, mockDocument2]),
@@ -365,7 +365,7 @@ describe(GoedkeurenTaskForm.name, () => {
         >({
           uuid: "doc-uuid-signed",
           titel: "Signed document",
-          ondertekening: { soort: "digitaal", datum: "2026-01-01" },
+          ondertekening: { soort: "DIGITAAL", datum: "2026-01-01" },
         });
         listEnkelvoudigInformatieobjectenSpy.mockReturnValue(
           createQueryOptions([mockDocument1, signedDocument, mockDocument2]),
@@ -383,7 +383,7 @@ describe(GoedkeurenTaskForm.name, () => {
         >({
           uuid: "doc-uuid-signed",
           titel: "Signed document",
-          ondertekening: { soort: "digitaal", datum: "2026-01-01" },
+          ondertekening: { soort: "DIGITAAL", datum: "2026-01-01" },
         });
         listEnkelvoudigInformatieobjectenSpy.mockReturnValue(
           createQueryOptions([mockDocument1, signedDocument]),
@@ -405,7 +405,7 @@ describe(GoedkeurenTaskForm.name, () => {
         >({
           uuid: "doc-uuid-1",
           titel: "Signed document",
-          ondertekening: { soort: "digitaal", datum: "2026-01-01" },
+          ondertekening: { soort: "DIGITAAL", datum: "2026-01-01" },
         });
         listEnkelvoudigInformatieobjectenSpy.mockReturnValue(
           createQueryOptions([signedDocument, mockDocument2]),
@@ -468,7 +468,7 @@ describe(GoedkeurenTaskForm.name, () => {
         >({
           uuid: "doc-uuid-1",
           titel: "Signed document",
-          ondertekening: { soort: "digitaal", datum: "2026-01-01" },
+          ondertekening: { soort: "DIGITAAL", datum: "2026-01-01" },
         });
         listEnkelvoudigInformatieobjectenSpy.mockReturnValue(
           createQueryOptions([signedDocument]),
@@ -547,7 +547,7 @@ describe(GoedkeurenTaskForm.name, () => {
       >({
         uuid: "doc-uuid-1",
         titel: "Signed document",
-        ondertekening: { soort: "digitaal", datum: "2026-01-01" },
+        ondertekening: { soort: "DIGITAAL", datum: "2026-01-01" },
       });
 
       it("should narrow the ondertekenen field to the signed documents", async () => {

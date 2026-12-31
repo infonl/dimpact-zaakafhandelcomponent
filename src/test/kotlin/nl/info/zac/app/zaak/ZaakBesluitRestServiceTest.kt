@@ -24,6 +24,7 @@ import nl.info.client.zgw.ztc.ZtcClientService
 import nl.info.client.zgw.ztc.model.createBesluitType
 import nl.info.client.zgw.ztc.model.createZaakType
 import nl.info.zac.app.zaak.converter.RestBesluitConverter
+import nl.info.zac.app.zaak.model.besluit.RestBesluitVervalreden
 import nl.info.zac.app.zaak.model.besluit.RestBesluitWithdrawalData
 import nl.info.zac.app.zaak.model.createRestBesluit
 import nl.info.zac.app.zaak.model.createRestBesluitChangeData
@@ -133,7 +134,7 @@ class ZaakBesluitRestServiceTest : BehaviorSpec({
         val withdrawalData = RestBesluitWithdrawalData(
             besluitUuid = besluitUUID,
             reden = "fakeReden",
-            vervalreden = "INGETROKKEN_OVERHEID"
+            vervalreden = RestBesluitVervalreden.INGETROKKEN_OVERHEID
         )
 
         given("user has zaak behandelen permission and zaak is open") {

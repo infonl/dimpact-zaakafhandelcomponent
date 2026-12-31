@@ -25,7 +25,6 @@ import { RELOAD_PAGE } from "../../fout-afhandeling/fout-afhandeling.service";
 import { PolicyService } from "../../policy/policy.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZoekType } from "../model/zoek-type";
-import { ZoekVeld } from "../model/zoek-veld";
 import { ZoekenService } from "../zoeken.service";
 import { ZoekComponent } from "./zoek.component";
 
@@ -113,7 +112,7 @@ describe(ZoekComponent.name, () => {
       const request = await nextSearchRequest();
       expect(request.request.body).toEqual(
         expect.objectContaining({
-          zoeken: { [ZoekVeld.ALLE]: "fakeTrefwoord" },
+          zoeken: { ALLE: "fakeTrefwoord" },
         }),
       );
       request.flush(makeZoekResultaat());
@@ -194,7 +193,7 @@ describe(ZoekComponent.name, () => {
 
       expect(searches.at(-1)).toEqual(
         expect.objectContaining({
-          zoeken: { [ZoekVeld.ALLE]: "fakeTrefwoord" },
+          zoeken: { ALLE: "fakeTrefwoord" },
           page: 0,
           rows: 10,
         }),
@@ -343,7 +342,7 @@ describe(ZoekComponent.name, () => {
         const request = await nextPage();
         expect(searches.at(-1)).toEqual(
           expect.objectContaining({
-            zoeken: { [ZoekVeld.ALLE]: "fakeTrefwoord" },
+            zoeken: { ALLE: "fakeTrefwoord" },
             page: 1,
           }),
         );
@@ -388,7 +387,7 @@ describe(ZoekComponent.name, () => {
 
       expect(searches.at(-1)).toEqual(
         expect.objectContaining({
-          zoeken: { [ZoekVeld.ZAAK_OMSCHRIJVING]: "fakeTrefwoord" },
+          zoeken: { ZAAK_OMSCHRIJVING: "fakeTrefwoord" },
         }),
       );
     });
@@ -424,7 +423,7 @@ describe(ZoekComponent.name, () => {
 
       expect(searches.at(-1)).toEqual(
         expect.objectContaining({
-          zoeken: { [ZoekVeld.ALLE]: "otherTrefwoord" },
+          zoeken: { ALLE: "otherTrefwoord" },
           page: 0,
           rows: 25,
         }),

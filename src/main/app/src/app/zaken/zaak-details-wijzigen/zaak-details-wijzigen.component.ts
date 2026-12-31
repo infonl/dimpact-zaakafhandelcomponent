@@ -220,7 +220,7 @@ export class CaseDetailsEditComponent implements OnInit {
     ),
     vertrouwelijkheidaanduiding: this.formBuilder.control<{
       label: string;
-      value: string;
+      value: GeneratedType<"RestVertrouwelijkheidaanduiding">;
     } | null>(null, [Validators.required]),
     omschrijving: this.formBuilder.control("", [
       Validators.required,

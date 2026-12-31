@@ -6,13 +6,11 @@ package nl.info.zac.app.klant.model.bedrijven
 
 import jakarta.json.bind.annotation.JsonbProperty
 import nl.info.client.kvk.basisprofiel.model.generated.Basisprofiel
+import nl.info.client.kvk.model.BedrijfType
 import nl.info.client.kvk.util.findAdressen
 import nl.info.client.kvk.vestigingsprofiel.model.generated.Vestiging
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
-
-private const val VESTIGINGTYPE_HOOFDVESTIGING = "HOOFDVESTIGING"
-private const val VESTIGINGTYPE_NEVENVESTIGING = "NEVENVESTIGING"
 
 @AllOpen
 @NoArgConstructor
@@ -29,7 +27,7 @@ data class RestBedrijfsprofiel(
     var rsin: String? = null,
     var sbiActiviteiten: List<String>? = null,
     var sbiHoofdActiviteit: String? = null,
-    var type: String? = null,
+    var type: BedrijfType? = null,
     var totaalWerkzamePersonen: Int? = null,
     var vestigingsnummer: String? = null,
     var voltijdWerkzamePersonen: Int? = null,
@@ -48,7 +46,7 @@ fun Vestiging.toRestBedrijfsprofiel() = RestBedrijfsprofiel(
     deeltijdWerkzamePersonen = this.deeltijdWerkzamePersonen,
     voltijdWerkzamePersonen = this.voltijdWerkzamePersonen,
     isCommercieleVestiging = this.indCommercieleVestiging?.isIndicatie() ?: false,
-    type = if (this.indHoofdvestiging?.isIndicatie() == true) VESTIGINGTYPE_HOOFDVESTIGING else VESTIGINGTYPE_NEVENVESTIGING,
+    type = if (this.indHoofdvestiging?.isIndicatie() == true) BedrijfType.HOOFDVESTIGING else BedrijfType.NEVENVESTIGING,
     sbiHoofdActiviteit = this.sbiActiviteiten?.firstOrNull {
         it?.indHoofdactiviteit?.isIndicatie() == true
     }?.sbiOmschrijving,

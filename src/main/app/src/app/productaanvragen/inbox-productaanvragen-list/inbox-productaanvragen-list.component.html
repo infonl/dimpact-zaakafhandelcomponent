@@ -15,7 +15,7 @@
       multiTemplateDataRows
       [dataSource]="productaanvragen()"
       [matSortActive]="listParameters().sort"
-      [matSortDirection]="listParameters().order"
+      [matSortDirection]="listParameters().order | zacSortDirection"
       (matSortChange)="sortChanged($event)"
     >
       <ng-container matColumnDef="ontvangstdatum_filter">

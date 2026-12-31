@@ -71,22 +71,22 @@
           [formControl]="zoekveldControl"
           (selectionChange)="zoekVeldChanged()"
         >
-          <mat-option [value]="ZoekVeld.ALLE">{{
+          <mat-option value="ALLE">{{
             "zoek-veld.alle" | translate
           }}</mat-option>
-          <mat-option [value]="ZoekVeld.ZAAK_OMSCHRIJVING">{{
+          <mat-option value="ZAAK_OMSCHRIJVING">{{
             "zoek-veld.zaak-omschrijving" | translate
           }}</mat-option>
-          <mat-option [value]="ZoekVeld.ZAAK_TOELICHTING">{{
+          <mat-option value="ZAAK_TOELICHTING">{{
             "zoek-veld.zaak-toelichting" | translate
           }}</mat-option>
-          <mat-option [value]="ZoekVeld.TAAK_TOELICHTING">{{
+          <mat-option value="TAAK_TOELICHTING">{{
             "zoek-veld.taak-toelichting" | translate
           }}</mat-option>
-          <mat-option [value]="ZoekVeld.DOCUMENT_TITEL">{{
+          <mat-option value="DOCUMENT_TITEL">{{
             "zoek-veld.document-titel" | translate
           }}</mat-option>
-          <mat-option [value]="ZoekVeld.DOCUMENT_BESCHRIJVING">{{
+          <mat-option value="DOCUMENT_BESCHRIJVING">{{
             "zoek-veld.document-beschrijving" | translate
           }}</mat-option>
         </mat-select>

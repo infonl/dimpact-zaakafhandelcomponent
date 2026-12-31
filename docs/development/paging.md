@@ -20,7 +20,7 @@ and
 - Each field has a `@QueryParam`, a `@DefaultValue` where the parameter has a default, and Bean Validation such as
   `@PositiveOrZero` on `page` and `@Positive` on `rows`. A value outside these limits gives `400 Bad Request`.
 - A list that sorts takes `sortField`, an enum of the columns of that list, and `sortOrder`, the enum
-  [SorteerRichting](../../src/main/kotlin/nl/info/zac/search/model/SorteerRichting.kt) (`ASC` or `DESC`, default
+  [SorteerRichting](../../src/main/kotlin/nl/info/zac/shared/model/SorteerRichting.kt) (`ASC` or `DESC`, default
   `ASC`). The query values are the names of the enum constants.
 - Each filter is a query parameter of its own. A filter that is not given does not filter.
 - JAX-RS answers a query value that it cannot convert, such as an unknown enum constant, with `404 Not Found`. Give

@@ -122,8 +122,8 @@ class NotificationInformatieobjectDestroyTest : BehaviorSpec({
                     {
                         "page": 0,
                         "maxResults": 25,
-                        "sort": "",
-                        "order": ""
+                        "sort": null,
+                        "order": null
                     }
                 """.trimIndent(),
                 testUser = COORDINATOR_1
@@ -148,8 +148,8 @@ class NotificationInformatieobjectDestroyTest : BehaviorSpec({
                             {
                                 "page": 0,
                                 "maxResults": 25,
-                                "sort": "",
-                                "order": ""
+                                "sort": null,
+                                "order": null
                             }
                         """.trimIndent(),
                         testUser = COORDINATOR_1

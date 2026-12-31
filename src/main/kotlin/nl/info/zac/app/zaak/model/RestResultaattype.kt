@@ -7,8 +7,8 @@ package nl.info.zac.app.zaak.model
 import jakarta.json.bind.annotation.JsonbProperty
 import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.ztc.model.generated.AfleidingswijzeEnum
-import nl.info.client.zgw.ztc.model.generated.BrondatumArchiefprocedure
 import nl.info.client.zgw.ztc.model.generated.ResultaatType
+import nl.info.zac.app.shared.toNullableEnumWithSameName
 import nl.info.zac.time.format
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
@@ -38,10 +38,10 @@ data class RestResultaattype(
     var isBesluitVerplicht: Boolean,
 
     var toelichting: String? = null,
-    var archiefNominatie: String? = null,
+    var archiefNominatie: RestArchiefnominatie? = null,
     var archiefTermijn: String? = null,
     var selectielijst: String? = null,
-    var bronArchiefprocedure: BrondatumArchiefprocedure? = null,
+    var bronArchiefprocedure: RestBrondatumArchiefprocedure? = null,
 )
 
 fun ResultaatType.toRestResultaatType() = RestResultaattype(
@@ -49,11 +49,11 @@ fun ResultaatType.toRestResultaatType() = RestResultaattype(
     naam = this.omschrijving,
     naamGeneriek = this.omschrijvingGeneriek,
     toelichting = this.toelichting,
-    archiefNominatie = this.archiefnominatie.name,
+    archiefNominatie = this.archiefnominatie.toNullableEnumWithSameName(),
     archiefTermijn = this.archiefactietermijn?.let {
         Period.parse(it).format()
     },
-    bronArchiefprocedure = this.brondatumArchiefprocedure,
+    bronArchiefprocedure = this.brondatumArchiefprocedure?.toRestBrondatumArchiefprocedure(),
     isBesluitVerplicht = this.isBesluitVerplicht(),
     isVervaldatumBesluitVerplicht = this.isVervaldatumBesluitVerplicht(),
     isDatumKenmerkVerplicht = this.isDatumKenmerkVerplicht()

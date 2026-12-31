@@ -10,7 +10,7 @@ import nl.info.client.zgw.ztc.model.extensions.isNuGeldig
 import nl.info.client.zgw.ztc.model.extensions.isServicenormAvailable
 import nl.info.client.zgw.ztc.model.generated.ZaakType
 import nl.info.zac.app.shared.RestVertrouwelijkheidaanduiding
-import nl.info.zac.app.shared.toRestVertrouwelijkheidaanduiding
+import nl.info.zac.app.shared.toEnumWithSameName
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import java.time.LocalDate
@@ -51,5 +51,5 @@ fun ZaakType.toRestZaaktypeOverzicht() = RestZaaktypeOverzicht(
     isNuGeldig = this.isNuGeldig(),
     beginGeldigheid = this.getBeginGeldigheid(),
     eindeGeldigheid = this.getEindeGeldigheid(),
-    vertrouwelijkheidaanduiding = this.getVertrouwelijkheidaanduiding()?.toRestVertrouwelijkheidaanduiding()
+    vertrouwelijkheidaanduiding = this.getVertrouwelijkheidaanduiding()?.toEnumWithSameName()
 )

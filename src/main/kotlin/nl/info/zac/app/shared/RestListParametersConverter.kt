@@ -7,11 +7,11 @@ package nl.info.zac.app.shared
 
 import nl.info.zac.shared.model.ListParameters
 import nl.info.zac.shared.model.Paging
+import nl.info.zac.shared.model.SorteerRichting
 import nl.info.zac.shared.model.Sorting
-import nl.info.zac.shared.model.toSorteerRichting
 
 fun <LP : ListParameters> RestListParameters.applyCommonParametersTo(listParameters: LP): LP {
-    sort?.takeIf { it.isNotBlank() }?.let { listParameters.sorting = Sorting(it, order.toSorteerRichting()) }
+    sort?.takeIf { it.isNotBlank() }?.let { listParameters.sorting = Sorting(it, order ?: SorteerRichting.DESC) }
     listParameters.paging = Paging(page, maxResults)
     return listParameters
 }

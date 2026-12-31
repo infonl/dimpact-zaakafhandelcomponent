@@ -94,7 +94,7 @@ fun createVestiging(
 
 @Suppress("LongParameterList")
 fun createVestigingsAdres(
-    type: String = "fakeType",
+    type: String = "bezoekadres",
     indAfgeschermd: String = "nee",
     volledigAdres: String = "fakeVolledigAdres",
     straatnaam: String? = null,

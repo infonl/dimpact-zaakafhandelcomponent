@@ -30,8 +30,9 @@ class RestAdresseerbaarObjectTest : BehaviorSpec({
 
             then("it should return the correct data") {
                 with(result) {
-                    typeAdresseerbaarObject shouldBe TypeAdresseerbaarObject.LIGPLAATS
-                    status shouldBe "Plaats aangewezen"
+                    typeAdresseerbaarObject shouldBe RestAdresseerbaarObjectType.LIGPLAATS
+                    status shouldBe RestAdresseerbaarObjectStatus.PLAATS_AANGEWEZEN
+                    statusWeergave shouldBe "Plaats aangewezen"
                     vboDoel shouldBe null
                     vboOppervlakte shouldBe 0
                     with(geometry.shouldNotBeNull()) {
@@ -57,8 +58,9 @@ class RestAdresseerbaarObjectTest : BehaviorSpec({
 
             then("it should return the correct data") {
                 with(result) {
-                    typeAdresseerbaarObject shouldBe TypeAdresseerbaarObject.STANDPLAATS
-                    status shouldBe "Plaats aangewezen"
+                    typeAdresseerbaarObject shouldBe RestAdresseerbaarObjectType.STANDPLAATS
+                    status shouldBe RestAdresseerbaarObjectStatus.PLAATS_AANGEWEZEN
+                    statusWeergave shouldBe "Plaats aangewezen"
                     vboDoel shouldBe null
                     vboOppervlakte shouldBe 0
                     with(geometry.shouldNotBeNull()) {
@@ -84,8 +86,9 @@ class RestAdresseerbaarObjectTest : BehaviorSpec({
 
             then("it should return the correct data") {
                 with(result) {
-                    typeAdresseerbaarObject shouldBe TypeAdresseerbaarObject.VERBLIJFSOBJECT
-                    status shouldBe "Verblijfsobject gevormd"
+                    typeAdresseerbaarObject shouldBe RestAdresseerbaarObjectType.VERBLIJFSOBJECT
+                    status shouldBe RestAdresseerbaarObjectStatus.VERBLIJFSOBJECT_GEVORMD
+                    statusWeergave shouldBe "Verblijfsobject gevormd"
                     vboDoel shouldBe ""
                     vboOppervlakte shouldBe 0
                     with(geometry.shouldNotBeNull()) {
@@ -103,7 +106,7 @@ class RestAdresseerbaarObjectTest : BehaviorSpec({
     context("The description of a REST adresseerbaar object") {
         given("An adresseerbaar object with a type and an identificatie") {
             val restAdresseerbaarObject = RestAdresseerbaarObject().apply {
-                typeAdresseerbaarObject = TypeAdresseerbaarObject.LIGPLAATS
+                typeAdresseerbaarObject = RestAdresseerbaarObjectType.LIGPLAATS
                 identificatie = "fakeIdentificatie"
             }
 

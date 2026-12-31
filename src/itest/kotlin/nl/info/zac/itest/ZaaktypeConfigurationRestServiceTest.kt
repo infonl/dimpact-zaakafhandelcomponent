@@ -223,11 +223,7 @@ class ZaaktypeConfigurationRestServiceTest : BehaviorSpec({
                         "archiefTermijn": "1 jaar",
                         "isBesluitVerplicht": false,
                         "bronArchiefprocedure": {
-                          "afleidingswijze": "afgehandeld",
-                          "datumkenmerk": "",
-                          "einddatumBekend": false,
-                          "objecttype": "",
-                          "registratie": ""
+                          "afleidingswijze": "AFGEHANDELD"
                         },
                         "isDatumKenmerkVerplicht": false,
                         "id": "$ZAAKTYPE_CMMN_TEST_2_RESULTAATTYPE_GEWEIGERD_UUID",

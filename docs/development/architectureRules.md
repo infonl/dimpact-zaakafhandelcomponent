@@ -31,6 +31,7 @@ The backend has three layers. A layer may only depend on the layers below it:
 | No class outside `nl.info.zac.time` reads the system time zone or clock | None                |
 | No class outside `nl.info.zac.log` logs through another logging API     | None                |
 | No class outside `nl.info.zac.log` prints to the console or a stack trace | None              |
+| No field in the REST layer has in its type an enum of a generated API client, an enum with a JSON-B serializer or adapter, or an enum with a constant that is not in upper case | None |
 
 The two logging rules ([ADR-0021](../solution-architecture/decisions/0021-log-only-typed-log-events-through-zaclogger.md))
 are defined in `LoggingArchitectureRules` and checked in `ArchitectureTest`. Outside `nl.info.zac.log..` and the WildFly
@@ -41,6 +42,9 @@ kotlin-logging, access `System.out` or `System.err` (Kotlin's `println` compiles
 `LoggingArchitectureRulesTest` checks the rules against fixture classes in `src/test` that break them. Detekt reports
 the same imports and `println`/`print` calls in the IDE (`ForbiddenImport/logging` and `ForbiddenMethodCall/logging`
 in `config/detekt.yml`); `printStackTrace()` is only caught by ArchUnit.
+
+A REST model has an enum of the REST layer instead, which writes the name of its constant in upper case, see
+[ADR-0042](../solution-architecture/decisions/0042-give-the-rest-api-its-own-enums-with-constant-names-in-upper-case.md).
 
 Fields annotated with `@Resource` are allowed, because JNDI resources such as a `DataSource` cannot be
 injected through a constructor.

@@ -81,7 +81,6 @@ export class BetrokkeneLinkComponent {
   });
 
   private isBsnType() {
-    const betrokkene = this.betrokkene();
-    return betrokkene.type === "BSN" || betrokkene.identificatieType === "BSN";
+    return this.betrokkene().identificatieType === "BSN";
   }
 }

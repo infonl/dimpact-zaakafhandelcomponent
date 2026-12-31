@@ -23,6 +23,7 @@ import nl.info.client.brp.model.createZoekMetGeslachtsnaamEnGeboortedatumRespons
 import nl.info.client.klant.KlantClientService
 import nl.info.client.klant.createDigitalAddresses
 import nl.info.client.kvk.KvkClientService
+import nl.info.client.kvk.model.BedrijfType
 import nl.info.client.kvk.model.createAdresWithBinnenlandsAdres
 import nl.info.client.kvk.model.createBasisprofiel
 import nl.info.client.kvk.model.createBasisprofielAdres
@@ -37,6 +38,7 @@ import nl.info.client.pabc.ROLE_NAME_BRP_ZOEKEN
 import nl.info.client.zgw.ztc.ZtcClientService
 import nl.info.zac.app.klant.exception.RechtspersoonNotFoundException
 import nl.info.zac.app.klant.exception.VestigingNotFoundException
+import nl.info.zac.app.klant.model.bedrijven.RestBedrijfAdresType
 import nl.info.zac.app.klant.model.contactmoment.RestListContactmomentenParameters
 import nl.info.zac.app.klant.model.personen.RestListPersonenParameters
 import nl.info.zac.app.klant.model.personen.RestPersonenParameters
@@ -105,7 +107,7 @@ class KlantRestServiceTest : BehaviorSpec({
                     with(restBedrijf) {
                         this.vestigingsnummer shouldBe vestigingsnummer
                         with(this.adres!!) {
-                            type shouldBe "bezoekadres"
+                            type shouldBe RestBedrijfAdresType.BEZOEKADRES
                             isAfgeschermd shouldBe false
                             postcode shouldBe adres.binnenlandsAdres!!.postcode
                             volledigAdres shouldBe "Postbus ${adres.binnenlandsAdres!!.postbusnummer}, " +
@@ -114,7 +116,7 @@ class KlantRestServiceTest : BehaviorSpec({
                         naam shouldBe kvkResultaatItem.naam
                         kvkNummer shouldBe kvkNummer
                         rsin shouldBe kvkResultaatItem.rsin
-                        type shouldBe "NEVENVESTIGING"
+                        type shouldBe BedrijfType.NEVENVESTIGING
                         telefoonnummer shouldBe null
                         emailadres shouldBe null
                     }
@@ -178,7 +180,7 @@ class KlantRestServiceTest : BehaviorSpec({
                     with(restBedrijf) {
                         this.vestigingsnummer shouldBe vestigingsnummer
                         with(this.adres!!) {
-                            type shouldBe "bezoekadres"
+                            type shouldBe RestBedrijfAdresType.BEZOEKADRES
                             isAfgeschermd shouldBe false
                             postcode shouldBe adres.binnenlandsAdres!!.postcode
                             volledigAdres shouldBe "Postbus ${adres.binnenlandsAdres!!.postbusnummer}, " +
@@ -187,7 +189,7 @@ class KlantRestServiceTest : BehaviorSpec({
                         naam shouldBe kvkResultaatItem.naam
                         kvkNummer shouldBe kvkResultaatItem.kvkNummer
                         rsin shouldBe kvkResultaatItem.rsin
-                        type shouldBe "NEVENVESTIGING"
+                        type shouldBe BedrijfType.NEVENVESTIGING
                         telefoonnummer shouldBe "+123-456-789"
                         emailadres shouldBe "fake@example.com"
                     }
@@ -348,7 +350,7 @@ class KlantRestServiceTest : BehaviorSpec({
                 kvkNummer = kvkNummer,
                 vestingsnummer = null,
                 adres = createAdresWithBinnenlandsAdres(postcode = postcode),
-                type = "fakeType"
+                type = "rechtspersoon"
             )
 
             `when`("when the rechtspersoon is retrieved by RSIN") {
@@ -360,9 +362,9 @@ class KlantRestServiceTest : BehaviorSpec({
                         this.naam shouldBe name
                         this.kvkNummer shouldBe kvkNummer
                         this.vestigingsnummer shouldBe null
-                        this.type shouldBe type
+                        this.type shouldBe BedrijfType.RECHTSPERSOON
                         with(this.adres!!) {
-                            type shouldBe "bezoekadres"
+                            type shouldBe RestBedrijfAdresType.BEZOEKADRES
                             isAfgeschermd shouldBe false
                             this.postcode shouldBe postcode
                         }
@@ -450,7 +452,7 @@ class KlantRestServiceTest : BehaviorSpec({
                 kvkNummer = kvkNummer,
                 vestingsnummer = null,
                 adres = createAdresWithBinnenlandsAdres(postcode = postcode),
-                type = "fakeType"
+                type = "rechtspersoon"
             )
             every {
                 klantClientService.findDigitalAddressesForNonNaturalPerson(kvkNummer)
@@ -465,11 +467,11 @@ class KlantRestServiceTest : BehaviorSpec({
                         this.naam shouldBe name
                         this.kvkNummer shouldBe kvkNummer
                         this.vestigingsnummer shouldBe null
-                        this.type shouldBe type
+                        this.type shouldBe BedrijfType.RECHTSPERSOON
                         this.telefoonnummer shouldBe "+123-456-789"
                         this.emailadres shouldBe "fake@example.com"
                         with(this.adres!!) {
-                            type shouldBe "bezoekadres"
+                            type shouldBe RestBedrijfAdresType.BEZOEKADRES
                             isAfgeschermd shouldBe false
                             this.postcode shouldBe postcode
                         }
@@ -491,7 +493,7 @@ class KlantRestServiceTest : BehaviorSpec({
                 kvkNummer = kvkNummer,
                 vestingsnummer = null,
                 adres = createAdresWithBinnenlandsAdres(postcode = postcode),
-                type = "fakeType"
+                type = "rechtspersoon"
             )
             every {
                 klantClientService.findDigitalAddressesForNonNaturalPerson(kvkNummer)
@@ -509,7 +511,7 @@ class KlantRestServiceTest : BehaviorSpec({
                         this.telefoonnummer shouldBe null
                         this.emailadres shouldBe null
                         with(this.adres!!) {
-                            type shouldBe "bezoekadres"
+                            type shouldBe RestBedrijfAdresType.BEZOEKADRES
                             isAfgeschermd shouldBe false
                             this.postcode shouldBe postcode
                         }
@@ -604,12 +606,12 @@ class KlantRestServiceTest : BehaviorSpec({
                 ),
                 adressen = listOf(
                     createVestigingsAdres(
-                        type = "fakeType1",
+                        type = "bezoekadres",
                         indAfgeschermd = "nee",
                         volledigAdres = "fakeVolledigAdres1"
                     ),
                     createVestigingsAdres(
-                        type = "fakeType2",
+                        type = "correspondentieadres",
                         indAfgeschermd = "ja",
                         volledigAdres = "fakeVolledigAdres2"
                     )
@@ -635,12 +637,12 @@ class KlantRestServiceTest : BehaviorSpec({
                         with(this.adressen!!) {
                             size shouldBe 2
                             with(this[0]) {
-                                type shouldBe "fakeType1"
+                                type shouldBe RestBedrijfAdresType.BEZOEKADRES
                                 isAfgeschermd shouldBe false
                                 volledigAdres shouldBe "fakeVolledigAdres1"
                             }
                             with(this[1]) {
-                                type shouldBe "fakeType2"
+                                type shouldBe RestBedrijfAdresType.CORRESPONDENTIEADRES
                                 isAfgeschermd shouldBe true
                                 volledigAdres shouldBe "fakeVolledigAdres2"
                             }
@@ -680,12 +682,12 @@ class KlantRestServiceTest : BehaviorSpec({
                     uitgebreideRechtsvorm = "fakeUitgebreideRechtsvorm",
                     adressen = listOf(
                         createBasisprofielAdres(
-                            type = "fakeType1",
+                            type = "bezoekadres",
                             indAfgeschermd = "nee",
                             volledigAdres = "fakeAdres1"
                         ),
                         createBasisprofielAdres(
-                            type = "fakeType2",
+                            type = "correspondentieadres",
                             indAfgeschermd = "ja",
                             volledigAdres = "fakeAdres2"
                         )
@@ -713,12 +715,12 @@ class KlantRestServiceTest : BehaviorSpec({
                         with(this.adressen!!) {
                             size shouldBe 2
                             with(this[0]) {
-                                type shouldBe "fakeType1"
+                                type shouldBe RestBedrijfAdresType.BEZOEKADRES
                                 isAfgeschermd shouldBe false
                                 volledigAdres shouldBe "fakeAdres1"
                             }
                             with(this[1]) {
-                                type shouldBe "fakeType2"
+                                type shouldBe RestBedrijfAdresType.CORRESPONDENTIEADRES
                                 isAfgeschermd shouldBe true
                                 volledigAdres shouldBe "fakeAdres2"
                             }
@@ -803,7 +805,7 @@ class KlantRestServiceTest : BehaviorSpec({
             val resultaatItem = createResultaatItem(
                 naam = "fakeName",
                 kvkNummer = "fakeKvkNummer",
-                type = "fakeType",
+                type = "rechtspersoon",
                 vestingsnummer = "fakeVestigingsnummer",
                 rsin = null
             )
@@ -817,8 +819,7 @@ class KlantRestServiceTest : BehaviorSpec({
                     with(result.results.first()) {
                         this.naam shouldBe "fakeName"
                         this.kvkNummer shouldBe "fakeKvkNummer"
-                        // the type should be converted to uppercase in the response
-                        this.type shouldBe "FAKETYPE"
+                        this.type shouldBe BedrijfType.RECHTSPERSOON
                         this.vestigingsnummer shouldBe "fakeVestigingsnummer"
                     }
                 }
@@ -832,7 +833,7 @@ class KlantRestServiceTest : BehaviorSpec({
             val resultaatItem = createResultaatItem(
                 naam = "fakeName",
                 kvkNummer = "fakeKvkNummer",
-                type = "fakeType",
+                type = "rechtspersoon",
                 vestingsnummer = "fakeVestigingsnummer",
                 rsin = null
             )
@@ -855,7 +856,7 @@ class KlantRestServiceTest : BehaviorSpec({
                 naam = "fakeName",
                 kvkNummer = "fakeKvkNummer",
                 rsin = null,
-                type = "fakeType",
+                type = "rechtspersoon",
                 vestingsnummer = null
             )
             every { kvkClientService.search(any()).resultaten } returns listOf(resultaatItem)
@@ -876,7 +877,7 @@ class KlantRestServiceTest : BehaviorSpec({
                 naam = "fakeName",
                 kvkNummer = "fakeKvkNummer",
                 rsin = "fakeRsin",
-                type = "fakeType",
+                type = "rechtspersoon",
                 vestingsnummer = null
             )
             every { kvkClientService.search(any()).resultaten } returns listOf(resultaatItem)
@@ -897,7 +898,7 @@ class KlantRestServiceTest : BehaviorSpec({
                 naam = "fakeName",
                 kvkNummer = null,
                 rsin = "fakeRsin",
-                type = "fakeType",
+                type = "rechtspersoon",
                 vestingsnummer = null
             )
             every { kvkClientService.search(any()).resultaten } returns listOf(resultaatItem)

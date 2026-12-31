@@ -30,7 +30,7 @@ fun createBasisprofielSBIActiviteit(
 
 @Suppress("LongParameterList")
 fun createBasisprofielAdres(
-    type: String = "fakeType",
+    type: String = "bezoekadres",
     indAfgeschermd: String = "nee",
     volledigAdres: String = "fakeVolledigAdres",
     straatnaam: String? = null,

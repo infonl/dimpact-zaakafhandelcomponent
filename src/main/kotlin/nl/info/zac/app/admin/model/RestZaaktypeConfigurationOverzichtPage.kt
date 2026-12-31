@@ -11,7 +11,7 @@ import nl.info.zac.app.admin.model.RestZaaktypeConfigurationSortField.OMSCHRIJVI
 import nl.info.zac.app.admin.model.RestZaaktypeConfigurationSortField.PROCESS_DEFINITION
 import nl.info.zac.app.admin.model.RestZaaktypeConfigurationSortField.VALIDE
 import nl.info.zac.app.shared.takePage
-import nl.info.zac.search.model.SorteerRichting
+import nl.info.zac.shared.model.SorteerRichting
 import nl.info.zac.time.DateRange
 import nl.info.zac.time.contains
 import nl.info.zac.util.dutchCollator

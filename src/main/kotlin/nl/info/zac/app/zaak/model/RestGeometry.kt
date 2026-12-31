@@ -9,6 +9,7 @@ import nl.info.client.bag.model.generated.PuntOfVlak
 import nl.info.client.bag.model.generated.Surface
 import nl.info.client.zgw.zrc.model.generated.GeoJSONGeometry
 import nl.info.client.zgw.zrc.model.generated.GeometryTypeEnum
+import nl.info.zac.app.shared.toEnumWithSameName
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import java.math.BigDecimal
@@ -44,7 +45,7 @@ fun RestGeometry.toGeoJSONGeometry(): GeoJSONGeometry =
     }
 
 fun GeoJSONGeometry.toRestGeometry() = RestGeometry(
-    type = this.type.toRestGeometryType(),
+    type = this.type.toEnumWithSameName(),
     point = if (this.type == GeometryTypeEnum.POINT) {
         RestCoordinates(
             longitude = this.coordinates[0].toDouble(),

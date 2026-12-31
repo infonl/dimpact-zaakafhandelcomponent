@@ -15,6 +15,7 @@ import nl.info.zac.search.model.FilterParameters
 import nl.info.zac.search.model.FilterVeld
 import nl.info.zac.search.model.SorteerVeld
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
+import nl.info.zac.shared.model.SorteerRichting
 import nl.info.zac.util.NoArgConstructor
 
 @NoArgConstructor
@@ -31,7 +32,7 @@ data class RestZoekParameters(
     var filters: Map<FilterVeld, FilterParameters>? = null,
     var datums: Map<DatumVeld, RestDateRange>? = null,
     var sorteerVeld: SorteerVeld? = null,
-    var sorteerRichting: String? = null,
+    var sorteerRichting: SorteerRichting? = null,
 
     @get:JsonbProperty("alleenMijnZaken")
     @set:JsonbProperty("alleenMijnZaken")

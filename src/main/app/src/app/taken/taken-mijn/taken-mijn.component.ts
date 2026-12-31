@@ -13,6 +13,7 @@ import {
   signal,
   viewChild,
 } from "@angular/core";
+import { SortDirectionPipe } from "../../shared/pipes/sort-direction.pipe";
 
 import { DragDropModule } from "@angular/cdk/drag-drop";
 import { MatIconAnchor, MatIconButton } from "@angular/material/button";
@@ -47,6 +48,7 @@ import { TakenMijnDatasource } from "./taken-mijn-datasource";
 
 @Component({
   imports: [
+    SortDirectionPipe,
     DetailExpandComponent,
     ZaakIdentificatieComponent,
     DragDropModule,

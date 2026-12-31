@@ -49,6 +49,7 @@ and its consequences. See [ADR-0007](0007-record-architecture-decisions-in-git-a
 | [0039](0039-set-the-http-security-headers-in-wildfly.md) | Set the HTTP security headers in WildFly | accepted | Undertow response-header filters add the security headers to every response of ZAC; the Helm chart nginx no longer sets them; an installation can replace only the Content-Security-Policy. |
 | [0040](0040-scan-the-code-with-codeql-the-docker-images-with-grype-and-the-infrastructure-code-with-trivy.md) | Scan the code with CodeQL, the Docker images with Grype and the infrastructure code with Trivy | accepted | Grype scans the ZAC image and the chart images after a change on `main` and every night, reporting critical and high vulnerabilities, also without a fix; Trivy scans the Dockerfile and the Helm chart for misconfigurations. |
 | [0041](0041-declare-an-application-wide-frontend-service-with-service.md) | Declare an application-wide frontend service with @Service() | accepted | A frontend service with one instance for the whole application uses `@Service()`; a service that a component or route provides keeps `@Injectable()`; the ESLint rule `@angular-eslint/prefer-service-decorator` enforces it. |
+| [0042](0042-give-the-rest-api-its-own-enums-with-constant-names-in-upper-case.md) | Give the REST API its own enums with constant names in upper case | accepted | A REST model never uses an enum of a generated API client; a REST enum with the same constant names writes the name in upper case, and `toEnumWithSameName()` converts |
 
 ## When to write an ADR
 

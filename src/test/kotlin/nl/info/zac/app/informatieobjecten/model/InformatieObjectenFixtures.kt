@@ -5,7 +5,6 @@
 
 package nl.info.zac.app.informatieobjecten.model
 
-import nl.info.client.zgw.drc.model.generated.StatusEnum
 import nl.info.zac.app.identity.model.RestUser
 import nl.info.zac.app.shared.RestVertrouwelijkheidaanduiding
 import nl.info.zac.time.ZacTime
@@ -28,7 +27,7 @@ fun createRestDocumentVerzendGegevens(
 @Suppress("LongParameterList")
 fun createRestEnkelvoudigInformatieobject(
     uuid: UUID = UUID.randomUUID(),
-    status: StatusEnum = StatusEnum.IN_BEWERKING,
+    status: RestInformatieobjectStatus = RestInformatieobjectStatus.IN_BEWERKING,
     vertrouwelijkheidaanduiding: RestVertrouwelijkheidaanduiding? = null,
     creatieDatum: LocalDate? = null,
     auteur: String? = null,

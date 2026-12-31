@@ -176,7 +176,7 @@ class InboxDocumentRepositoryTest : BehaviorSpec({
         given("list parameters with ascending sorting") {
             val documents = listOf(createInboxDocument())
             val listParameters = InboxDocumentListParameters().apply {
-                sorting = Sorting(InboxDocument.TITEL_PROPERTY_NAME, SorteerRichting.ASCENDING)
+                sorting = Sorting(InboxDocument.TITEL_PROPERTY_NAME, SorteerRichting.ASC)
             }
             val typedQuery = mockk<TypedQuery<InboxDocument>>(relaxed = true) {
                 every { resultList } returns documents
@@ -196,7 +196,7 @@ class InboxDocumentRepositoryTest : BehaviorSpec({
         given("list parameters with descending sorting") {
             val documents = listOf(createInboxDocument())
             val listParameters = InboxDocumentListParameters().apply {
-                sorting = Sorting(InboxDocument.TITEL_PROPERTY_NAME, SorteerRichting.DESCENDING)
+                sorting = Sorting(InboxDocument.TITEL_PROPERTY_NAME, SorteerRichting.DESC)
             }
             val typedQuery = mockk<TypedQuery<InboxDocument>>(relaxed = true) {
                 every { resultList } returns documents

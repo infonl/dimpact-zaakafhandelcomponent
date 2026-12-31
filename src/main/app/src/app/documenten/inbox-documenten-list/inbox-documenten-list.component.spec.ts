@@ -29,11 +29,11 @@ import { provideZacDateAdapter } from "../../date-time";
 import { PaginatorTranslator } from "../../shared/paginator/paginator-translator";
 import { InboxDocumentenListComponent } from "./inbox-documenten-list.component";
 
-const SEARCH_PARAMETERS_KEY = "INBOX_DOCUMENTEN_ZOEKPARAMETERS";
+const SEARCH_PARAMETERS_KEY = "INBOX_DOCUMENTEN_LIJSTPARAMETERS";
 
 const UNFILTERED_REQUEST_BODY = {
   sort: "creatiedatum",
-  order: "desc",
+  order: "DESC",
   filtersType: "InboxDocumentListParameters",
   page: 0,
   maxResults: 10,
@@ -255,7 +255,7 @@ describe(InboxDocumentenListComponent.name, () => {
 
     expect(await lastListRequestBody()).toMatchObject({
       sort: "titel",
-      order: "asc",
+      order: "ASC",
       page: 0,
     });
   });
@@ -292,7 +292,7 @@ describe(InboxDocumentenListComponent.name, () => {
 
       expect(await lastListRequestBody()).toMatchObject({
         sort: "titel",
-        order: "asc",
+        order: "ASC",
       });
     });
 
@@ -386,7 +386,7 @@ describe(InboxDocumentenListComponent.name, () => {
         json: JSON.stringify({
           titel: "Aanvraag",
           sort: "titel",
-          order: "asc",
+          order: "ASC",
           filtersType: "InboxDocumentListParameters",
         }),
       }),
@@ -395,7 +395,7 @@ describe(InboxDocumentenListComponent.name, () => {
     expect(await lastListRequestBody()).toMatchObject({
       titel: "Aanvraag",
       sort: "titel",
-      order: "asc",
+      order: "ASC",
     });
   });
 

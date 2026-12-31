@@ -5,8 +5,14 @@
 package nl.info.zac.app.search.model
 
 import jakarta.json.bind.annotation.JsonbProperty
+import nl.info.client.zgw.drc.model.generated.SoortEnum
+import nl.info.client.zgw.drc.model.generated.VertrouwelijkheidaanduidingEnum
+import nl.info.zac.app.informatieobjecten.model.RestInformatieobjectStatus
+import nl.info.zac.app.informatieobjecten.model.RestOndertekeningSoort
 import nl.info.zac.app.policy.model.RestDocumentRechten
 import nl.info.zac.app.policy.model.toRestDocumentRechten
+import nl.info.zac.app.shared.RestVertrouwelijkheidaanduiding
+import nl.info.zac.app.shared.toNullableEnumWithSameName
 import nl.info.zac.policy.output.DocumentRechten
 import nl.info.zac.search.model.DocumentIndicatie
 import nl.info.zac.search.model.zoekobject.DocumentZoekObject
@@ -39,15 +45,15 @@ data class RestDocumentZoekObject(
     val ontvangstdatum: LocalDate? = null,
     val verzenddatum: LocalDate? = null,
     val ondertekeningDatum: LocalDate? = null,
-    val vertrouwelijkheidaanduiding: String? = null,
+    val vertrouwelijkheidaanduiding: RestVertrouwelijkheidaanduiding? = null,
     val auteur: String? = null,
-    val status: String? = null,
+    val status: RestInformatieobjectStatus? = null,
     val formaat: String? = null,
     val versie: Long = 0,
     val bestandsnaam: String? = null,
     val bestandsomvang: Long = 0,
     val documentType: String? = null,
-    val ondertekeningSoort: String? = null,
+    val ondertekeningSoort: RestOndertekeningSoort? = null,
 
     @get:JsonbProperty("isOndertekend")
     val isOndertekend: Boolean = false,
@@ -80,15 +86,17 @@ fun DocumentZoekObject.toRestDocumentZoekObject(documentRechten: DocumentRechten
     ontvangstdatum = this@toRestDocumentZoekObject.ontvangstdatum?.toLocalDate(),
     verzenddatum = this@toRestDocumentZoekObject.verzenddatum?.toLocalDate(),
     ondertekeningDatum = this@toRestDocumentZoekObject.ondertekeningDatum?.toLocalDate(),
-    vertrouwelijkheidaanduiding = this@toRestDocumentZoekObject.vertrouwelijkheidaanduiding,
+    vertrouwelijkheidaanduiding = this@toRestDocumentZoekObject.vertrouwelijkheidaanduiding
+        ?.let { VertrouwelijkheidaanduidingEnum.valueOf(it).toNullableEnumWithSameName<RestVertrouwelijkheidaanduiding>() },
     auteur = this@toRestDocumentZoekObject.auteur,
-    status = this@toRestDocumentZoekObject.getStatus()?.toString(),
+    status = this@toRestDocumentZoekObject.getStatus()?.toNullableEnumWithSameName(),
     formaat = this@toRestDocumentZoekObject.formaat,
     versie = this@toRestDocumentZoekObject.versie,
     bestandsnaam = this@toRestDocumentZoekObject.bestandsnaam,
     bestandsomvang = this@toRestDocumentZoekObject.bestandsomvang,
     documentType = this@toRestDocumentZoekObject.documentType,
-    ondertekeningSoort = this@toRestDocumentZoekObject.ondertekeningSoort,
+    ondertekeningSoort = this@toRestDocumentZoekObject.ondertekeningSoort
+        ?.let { SoortEnum.fromValue(it).toNullableEnumWithSameName<RestOndertekeningSoort>() },
     isOndertekend = this@toRestDocumentZoekObject.isIndicatie(DocumentIndicatie.ONDERTEKEND),
     inhoudUrl = this@toRestDocumentZoekObject.inhoudUrl,
     isVergrendeld = this@toRestDocumentZoekObject.isIndicatie(DocumentIndicatie.VERGRENDELD),

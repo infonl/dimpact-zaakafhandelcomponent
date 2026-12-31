@@ -52,8 +52,8 @@ class DetachedDocumentRestServiceZaakspecifiekAutorisatieTest : BehaviorSpec({
                 {
                     "page": 0,
                     "maxResults": 100,
-                    "sort": "",
-                    "order": ""
+                    "sort": null,
+                    "order": null
                 }
             """.trimIndent(),
             testUser = COORDINATOR_1

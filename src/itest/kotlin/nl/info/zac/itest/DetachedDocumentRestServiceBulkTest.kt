@@ -60,7 +60,7 @@ class DetachedDocumentRestServiceBulkTest : BehaviorSpec({
     fun findDetachedDocumentId(documentUuid: UUID): Long {
         val listResponse = itestHttpClient.performPutRequest(
             url = "$ZAC_API_URI/ontkoppeldedocumenten",
-            requestBodyAsString = """{"page": 0, "maxResults": 100, "sort": "", "order": ""}""",
+            requestBodyAsString = """{"page": 0, "maxResults": 100, "sort": null, "order": null}""",
             testUser = COORDINATOR_1
         )
         val resultaten = JSONObject(listResponse.bodyAsString).getJSONArray("resultaten")
@@ -143,7 +143,7 @@ class DetachedDocumentRestServiceBulkTest : BehaviorSpec({
         `when`("the list is read") {
             val response = itestHttpClient.performPutRequest(
                 url = "$ZAC_API_URI/ontkoppeldedocumenten",
-                requestBodyAsString = """{"page": 0, "maxResults": 100, "sort": "", "order": ""}""",
+                requestBodyAsString = """{"page": 0, "maxResults": 100, "sort": null, "order": null}""",
                 testUser = COORDINATOR_1
             )
 
@@ -159,7 +159,7 @@ class DetachedDocumentRestServiceBulkTest : BehaviorSpec({
         `when`("a behandelaar, who lacks the inbox right, reads the list") {
             val response = itestHttpClient.performPutRequest(
                 url = "$ZAC_API_URI/ontkoppeldedocumenten",
-                requestBodyAsString = """{"page": 0, "maxResults": 100, "sort": "", "order": ""}""",
+                requestBodyAsString = """{"page": 0, "maxResults": 100, "sort": null, "order": null}""",
                 testUser = BEHANDELAAR_1
             )
 

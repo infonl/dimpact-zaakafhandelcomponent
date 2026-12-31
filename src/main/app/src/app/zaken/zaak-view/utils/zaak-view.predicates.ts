@@ -19,10 +19,9 @@ export function hasZaakData(zaak: Zaak) {
 }
 
 export function hasAfleidingswijzeBrondatumEigenschap(zaak: Zaak) {
-  // The value returned from the backend is lowercase where the generated TypeScript types expect uppercase.
   const afleidingswijze =
     zaak.resultaat?.resultaattype?.bronArchiefprocedure?.afleidingswijze;
-  return afleidingswijze?.toUpperCase() === "EIGENSCHAP";
+  return afleidingswijze === "EIGENSCHAP";
 }
 
 export function hasZaakSpecificContactDetails(zaak: Zaak) {

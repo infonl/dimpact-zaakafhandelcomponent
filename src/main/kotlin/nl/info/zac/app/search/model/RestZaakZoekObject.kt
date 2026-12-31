@@ -7,9 +7,12 @@
 package nl.info.zac.app.search.model
 
 import jakarta.json.bind.annotation.JsonbProperty
+import nl.info.client.zgw.zrc.model.generated.ArchiefnominatieEnum
 import nl.info.zac.app.policy.model.RestZaakRechten
 import nl.info.zac.app.policy.model.toRestZaakRechten
 import nl.info.zac.app.shared.RestVertrouwelijkheidaanduiding
+import nl.info.zac.app.shared.toNullableEnumWithSameName
+import nl.info.zac.app.zaak.model.RestArchiefnominatie
 import nl.info.zac.policy.output.ZaakRechten
 import nl.info.zac.search.model.ZaakIndicatie
 import nl.info.zac.search.model.zoekobject.ZaakZoekObject
@@ -36,7 +39,7 @@ data class RestZaakZoekObject(
     val publicatiedatum: LocalDate? = null,
     val communicatiekanaal: String? = null,
     val vertrouwelijkheidaanduiding: RestVertrouwelijkheidaanduiding? = null,
-    val archiefNominatie: String? = null,
+    val archiefNominatie: RestArchiefnominatie? = null,
 
     @get:JsonbProperty("isAfgehandeld")
     val isAfgehandeld: Boolean = false,
@@ -86,7 +89,8 @@ fun ZaakZoekObject.toRestZaakZoekObject(zaakRechten: ZaakRechten) = RestZaakZoek
     identificatie = this@toRestZaakZoekObject.identificatie,
     omschrijving = this@toRestZaakZoekObject.omschrijving,
     toelichting = this@toRestZaakZoekObject.toelichting,
-    archiefNominatie = this@toRestZaakZoekObject.archiefNominatie,
+    archiefNominatie = this@toRestZaakZoekObject.archiefNominatie
+        ?.let { ArchiefnominatieEnum.valueOf(it).toNullableEnumWithSameName<RestArchiefnominatie>() },
     archiefActiedatum = this@toRestZaakZoekObject.archiefActiedatum?.toLocalDate(),
     registratiedatum = this@toRestZaakZoekObject.registratiedatum?.toLocalDate(),
     startdatum = this@toRestZaakZoekObject.startdatum?.toLocalDate(),

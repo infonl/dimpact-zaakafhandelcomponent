@@ -1097,7 +1097,7 @@ class IndexingServiceTest : BehaviorSpec({
         every {
             ctx.flowableTaskService.listOpenTasks(
                 taakSortering = TaakSortering.CREATIEDATUM,
-                sorteerRichting = SorteerRichting.DESCENDING,
+                sorteerRichting = SorteerRichting.DESC,
                 firstResult = 0,
                 maxResults = takenMaxResults
             )

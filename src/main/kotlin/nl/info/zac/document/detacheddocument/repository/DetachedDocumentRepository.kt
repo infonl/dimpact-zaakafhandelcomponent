@@ -64,7 +64,7 @@ class DetachedDocumentRepository @Inject constructor(
         val query = builder.createQuery(DetachedDocument::class.java)
         val root = query.from(DetachedDocument::class.java)
         listParameters.sorting?.let {
-            if (it.direction == SorteerRichting.ASCENDING) {
+            if (it.direction == SorteerRichting.ASC) {
                 query.orderBy(builder.asc(root.get<Any>(it.field)))
             } else {
                 query.orderBy(builder.desc(root.get<Any>(it.field)))

@@ -28,7 +28,7 @@ function makeBedrijfsprofiel(
     sbiActiviteiten: ["Consultancy"],
     website: "https://testbedrijf.nl",
     adressen: [
-      { type: "bezoekadres", volledigAdres: "Teststraat 1, 1234AB Amsterdam" },
+      { type: "BEZOEKADRES", volledigAdres: "Teststraat 1, 1234AB Amsterdam" },
     ],
     ...overrides,
   });
@@ -168,9 +168,9 @@ describe(BedrijfsgegevensComponent.name, () => {
   describe("type display", () => {
     it("renders the bedrijf type from bedrijfQuery data, not the identificatieType", async () => {
       await renderBedrijfsgegevens();
-      await answerBedrijf({ type: "fakeType1" });
+      await answerBedrijf({ type: "HOOFDVESTIGING" });
 
-      expect(screen.getByText("fake-type1")).toBeInTheDocument();
+      expect(screen.getByText("hoofdvestiging")).toBeInTheDocument();
     });
   });
 
@@ -349,11 +349,11 @@ describe(BedrijfsgegevensComponent.name, () => {
         await answerProfiel(vestigingsprofielUrl, {
           adressen: [
             {
-              type: "correspondentieadres",
+              type: "CORRESPONDENTIEADRES",
               volledigAdres: "Piersonstraat 7, 7103HA Winterswijk",
             },
             {
-              type: "bezoekadres",
+              type: "BEZOEKADRES",
               volledigAdres: "Jaspersweg 11, 7103AV Winterswijk",
             },
           ],
@@ -369,6 +369,24 @@ describe(BedrijfsgegevensComponent.name, () => {
         expect(
           screen.getByText("Jaspersweg 11, 7103AV Winterswijk"),
         ).toBeInTheDocument();
+      });
+
+      it("renders an adres with an unknown type under the general label", async () => {
+        await renderVestiging();
+
+        await answerProfiel(vestigingsprofielUrl, {
+          adressen: [
+            {
+              type: null,
+              volledigAdres: "Piersonstraat 7, 7103HA Winterswijk",
+            },
+          ],
+        });
+
+        expect(
+          await screen.findByText("Piersonstraat 7, 7103HA Winterswijk"),
+        ).toBeInTheDocument();
+        expect(screen.getByText("adres")).toBeInTheDocument();
       });
 
       it("does not render the other profiel details before the button is clicked", async () => {
@@ -580,7 +598,7 @@ describe(BedrijfsgegevensComponent.name, () => {
         await answerProfiel(basisprofielUrl, {
           adressen: [
             {
-              type: "bezoekadres",
+              type: "BEZOEKADRES",
               volledigAdres: "Jaspersweg 11, 7103AV Winterswijk",
             },
           ],

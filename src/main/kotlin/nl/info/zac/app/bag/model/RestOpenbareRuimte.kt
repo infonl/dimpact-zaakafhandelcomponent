@@ -9,22 +9,21 @@ import nl.info.client.bag.model.generated.Indicatie
 import nl.info.client.bag.model.generated.OpenbareRuimte
 import nl.info.client.bag.model.generated.OpenbareRuimteIOHal
 import nl.info.client.bag.model.generated.OpenbareRuimteIOHalBasis
-import nl.info.client.bag.model.generated.StatusNaamgeving
-import nl.info.client.bag.model.generated.TypeOpenbareRuimte
 import nl.info.client.zgw.zrc.model.generated.Zaak
 import nl.info.client.zgw.zrc.model.zaakobjecten.ObjectOpenbareRuimte
 import nl.info.client.zgw.zrc.model.zaakobjecten.ZaakobjectOpenbareRuimte
 import nl.info.client.zgw.zrc.model.zaakobjecten.ZaakobjectOpenbareRuimteRequest
+import nl.info.zac.app.shared.toEnumWithSameName
 import java.net.URI
 
 class RestOpenbareRuimte : RestBagObject() {
     var naam: String? = null
 
-    var type: TypeOpenbareRuimte? = null
+    var type: RestOpenbareRuimteType? = null
 
     var typeWeergave: String? = null
 
-    var status: StatusNaamgeving? = null
+    var status: RestNaamgevingStatus? = null
 
     var woonplaatsNaam: String? = null
 
@@ -70,8 +69,8 @@ private fun OpenbareRuimte.toRestOpenbareRuimte() = RestOpenbareRuimte().apply {
     identificatie = this@toRestOpenbareRuimte.identificatie
     naam = this@toRestOpenbareRuimte.naam
     woonplaatsNaam = this@toRestOpenbareRuimte.ligtIn
-    status = this@toRestOpenbareRuimte.status
-    type = this@toRestOpenbareRuimte.type
+    status = this@toRestOpenbareRuimte.status?.toEnumWithSameName()
+    type = this@toRestOpenbareRuimte.type?.toEnumWithSameName()
     typeWeergave = this@toRestOpenbareRuimte.type?.toString()
     isGeconstateerd = this@toRestOpenbareRuimte.geconstateerd == Indicatie.J
 }

@@ -13,7 +13,7 @@ import nl.info.client.zgw.ztc.model.generated.ZaakType
 import nl.info.zac.admin.ZaaktypeConfigurationService
 import nl.info.zac.admin.model.ZaaktypeConfiguration
 import nl.info.zac.app.admin.converter.RestZaaktypeConfigurationConverter
-import nl.info.zac.app.shared.toRestVertrouwelijkheidaanduiding
+import nl.info.zac.app.shared.toEnumWithSameName
 import nl.info.zac.app.zaak.model.RestZaaktype
 import nl.info.zac.app.zaak.model.RestZaaktypeRelatie
 import nl.info.zac.app.zaak.model.toRestZaaktypeRelatie
@@ -39,7 +39,7 @@ class RestZaaktypeConverter @Inject constructor(
             isNuGeldig = zaaktype.isNuGeldig(),
             beginGeldigheid = zaaktype.beginGeldigheid,
             eindeGeldigheid = zaaktype.eindeGeldigheid,
-            vertrouwelijkheidaanduiding = zaaktype.vertrouwelijkheidaanduiding?.toRestVertrouwelijkheidaanduiding(),
+            vertrouwelijkheidaanduiding = zaaktype.vertrouwelijkheidaanduiding?.toEnumWithSameName(),
             isOpschortingMogelijk = zaaktype.opschortingEnAanhoudingMogelijk,
             isVerlengingMogelijk = zaaktype.verlengingMogelijk,
             verlengingstermijn = zaaktype.extensionPeriodDays(),

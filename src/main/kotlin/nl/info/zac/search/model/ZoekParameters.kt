@@ -20,7 +20,7 @@ class ZoekParameters(val type: ZoekObjectType?) {
     var rows: Int = 0
     var start: Int = 0
     var datums = EnumMap<DatumVeld, DateRange>(DatumVeld::class.java)
-    var sortering = Sortering(SorteerVeld.CREATED, SorteerRichting.DESCENDING)
+    var sortering = Sortering(SorteerVeld.CREATED, SorteerRichting.DESC)
 
     fun getZoeken(): Map<ZoekVeld, String> = zoeken
 
@@ -48,7 +48,7 @@ class ZoekParameters(val type: ZoekObjectType?) {
         filterQueries[veld] = waarde
     }
 
-    fun setSortering(sorteerVeld: SorteerVeld, sorteerRichting: SorteerRichting) {
+    fun setSortering(sorteerVeld: SorteerVeld, sorteerRichting: SorteerRichting?) {
         this.sortering = Sortering(sorteerVeld, sorteerRichting)
     }
 

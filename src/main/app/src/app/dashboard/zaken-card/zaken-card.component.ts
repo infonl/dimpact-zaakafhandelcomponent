@@ -38,6 +38,7 @@ import { StaleTimes } from "../../shared/http/zac-query-client";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { toSorteerRichting } from "../../shared/utils/sort-direction";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { SignaleringenService } from "../../signaleringen.service";
 import { DashboardCardComponent } from "../dashboard-card/dashboard-card.component";
@@ -165,9 +166,10 @@ export class ZakenCardComponent extends DashboardCardComponent<
       .subscribe(({ active, direction }: Sort) => {
         this.pageNumber.set(0);
         const sortField = SORTABLE_FIELDS.find((field) => field === active);
-        if (direction && sortField) {
+        const sortOrder = toSorteerRichting(direction);
+        if (sortOrder && sortField) {
           this.sortField.set(sortField);
-          this.sortOrder.set(direction === "asc" ? "ASC" : "DESC");
+          this.sortOrder.set(sortOrder);
         } else {
           this.sortField.set(DEFAULT_SORT_FIELD);
           this.sortOrder.set(DEFAULT_SORT_ORDER);

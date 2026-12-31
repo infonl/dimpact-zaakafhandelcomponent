@@ -202,7 +202,7 @@ describe(BagZakenTabelComponent.name, () => {
       expect.objectContaining({
         page: 0,
         sorteerVeld: "ZAAK_STATUS",
-        sorteerRichting: "asc",
+        sorteerRichting: "ASC",
       }),
     );
   });

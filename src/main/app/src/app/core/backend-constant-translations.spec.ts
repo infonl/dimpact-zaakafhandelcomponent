@@ -105,7 +105,7 @@ const formulierDefinities = valuesOf<GeneratedType<"FormulierDefinitie">>({
 });
 
 const bagObjectStatuses = valuesOf<
-  GeneratedType<"StatusNaamgeving"> | GeneratedType<"StatusWoonplaats">
+  GeneratedType<"RestNaamgevingStatus"> | GeneratedType<"RestWoonplaatsStatus">
 >({
   NAAMGEVING_UITGEGEVEN: true,
   NAAMGEVING_INGETROKKEN: true,
@@ -113,11 +113,11 @@ const bagObjectStatuses = valuesOf<
   WOONPLAATS_INGETROKKEN: true,
 });
 
-const pandStatuses = valuesOf<GeneratedType<"StatusPand">>({
+const pandStatuses = valuesOf<GeneratedType<"RestPandStatus">>({
   BOUWVERGUNNING_VERLEEND: true,
   NIET_GEREALISEERD_PAND: true,
   BOUW_GESTART: true,
-  PAND_IN_GEBRUIK_NIET_INGEMETEN_: true,
+  PAND_IN_GEBRUIK_NIET_INGEMETEN: true,
   PAND_IN_GEBRUIK: true,
   VERBOUWING_PAND: true,
   SLOOPVERGUNNING_VERLEEND: true,
@@ -127,7 +127,7 @@ const pandStatuses = valuesOf<GeneratedType<"StatusPand">>({
 });
 
 const adresseerbaarObjectTypes = valuesOf<
-  GeneratedType<"TypeAdresseerbaarObject">
+  GeneratedType<"RestAdresseerbaarObjectType">
 >({ VERBLIJFSOBJECT: true, STANDPLAATS: true, LIGPLAATS: true });
 
 const bagObjectTypes = valuesOf<GeneratedType<"BagObjectType">>({
@@ -148,9 +148,8 @@ const dashboardCardIds = valuesOf<GeneratedType<"DashboardCardId">>({
   MIJN_ZAKEN_WAARSCHUWING: true,
 });
 
-// The ZGW client serialises EMPTY as "", which the templates skip as falsy.
 const informatieobjectStatuses = valuesOf<
-  Exclude<GeneratedType<"StatusEnum">, "EMPTY">
+  GeneratedType<"RestInformatieobjectStatus">
 >({
   IN_BEWERKING: true,
   TER_VASTSTELLING: true,
@@ -158,10 +157,7 @@ const informatieobjectStatuses = valuesOf<
   GEARCHIVEERD: true,
 });
 
-// The ZGW client serialises EMPTY as "", which the templates skip as falsy.
-const vervalredenen = valuesOf<
-  Exclude<GeneratedType<"VervalredenEnum">, "EMPTY">
->({
+const vervalredenen = valuesOf<GeneratedType<"RestBesluitVervalreden">>({
   TIJDELIJK: true,
   INGETROKKEN_OVERHEID: true,
   INGETROKKEN_BELANGHEBBENDE: true,
@@ -232,7 +228,7 @@ const zaakNotLinkableReasons = valuesOf<
   NOT_AUTHORISED_TO_KOPPELEN: true,
 });
 
-const afleidingswijzen = valuesOf<GeneratedType<"AfleidingswijzeEnum">>({
+const afleidingswijzen = valuesOf<GeneratedType<"RestAfleidingswijze">>({
   AFGEHANDELD: true,
   ANDER_DATUMKENMERK: true,
   EIGENSCHAP: true,
@@ -260,6 +256,17 @@ const bedrijfTypes = valuesOf<GeneratedType<"BedrijfType">>({
   HOOFDVESTIGING: true,
   NEVENVESTIGING: true,
   RECHTSPERSOON: true,
+});
+
+const bedrijfAdresTypes = valuesOf<GeneratedType<"RestBedrijfAdresType">>({
+  BEZOEKADRES: true,
+  CORRESPONDENTIEADRES: true,
+});
+
+const ondertekeningSoorten = valuesOf<GeneratedType<"RestOndertekeningSoort">>({
+  ANALOOG: true,
+  DIGITAAL: true,
+  PKI: true,
 });
 
 const snackbarScreenEventObjectTypes: GeneratedType<"ScreenEventType">[] = [
@@ -403,6 +410,16 @@ const DYNAMIC_KEYS = [
   {
     description: "bedrijf type",
     keys: bedrijfTypes.map((type) => toI18nKey(type)),
+  },
+  {
+    description: "bedrijf adres type",
+    keys: bedrijfAdresTypes.map((type) => toI18nKey(type)),
+  },
+  {
+    description: "ondertekening soort",
+    keys: ondertekeningSoorten.map((soort) =>
+      toI18nKey(`ondertekening.soort.${soort}`),
+    ),
   },
   {
     description: "changed object type and operation in a screen event",

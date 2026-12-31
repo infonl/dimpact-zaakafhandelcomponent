@@ -213,7 +213,7 @@ class FlowableTaskServiceTest : BehaviorSpec({
         `when`("the open tasks are listed sorted by task name in ascending order") {
             val returnedTasks = flowableTaskService.listOpenTasks(
                 taakSortering = TaakSortering.TAAKNAAM,
-                sorteerRichting = SorteerRichting.ASCENDING,
+                sorteerRichting = SorteerRichting.ASC,
                 firstResult = 10,
                 maxResults = 20
             )

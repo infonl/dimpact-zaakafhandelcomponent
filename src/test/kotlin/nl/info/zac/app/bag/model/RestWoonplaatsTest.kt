@@ -117,7 +117,7 @@ class RestWoonplaatsTest : BehaviorSpec({
                 }
 
                 and("it should map the status from the woonplaats") {
-                    result.status shouldBe StatusWoonplaats.WOONPLAATS_AANGEWEZEN
+                    result.status shouldBe RestWoonplaatsStatus.WOONPLAATS_AANGEWEZEN
                 }
 
                 and("it should map geconstateerd as true when Indicatie is J") {
@@ -149,7 +149,7 @@ class RestWoonplaatsTest : BehaviorSpec({
                 }
 
                 and("it should map the status from the woonplaats") {
-                    result.status shouldBe StatusWoonplaats.WOONPLAATS_INGETROKKEN
+                    result.status shouldBe RestWoonplaatsStatus.WOONPLAATS_INGETROKKEN
                 }
             }
         }

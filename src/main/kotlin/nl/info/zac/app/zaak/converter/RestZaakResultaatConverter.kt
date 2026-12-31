@@ -24,10 +24,10 @@ class RestZaakResultaatConverter @Inject constructor(
                     toelichting = resultaattype.toelichting,
                     resultaattype = resultaattype.toRestResultaatType()
                 )
-                if (restZaakResultaat.resultaattype?.bronArchiefprocedure?.afleidingswijze == AfleidingswijzeEnum.EIGENSCHAP) {
+                if (resultaattype.brondatumArchiefprocedure?.afleidingswijze == AfleidingswijzeEnum.EIGENSCHAP) {
                     val eigenschappen = ztcClientService.readEigenschappen(zaaktypeURI)
                     eigenschappen
-                        .find { it.naam == restZaakResultaat.resultaattype?.bronArchiefprocedure?.datumkenmerk }
+                        .find { it.naam == resultaattype.brondatumArchiefprocedure?.datumkenmerk }
                         ?.definitie
                         ?.takeIf { it.isNotBlank() }
                         ?.let { restZaakResultaat.resultaattype?.datumKenmerkOmschrijving = it }

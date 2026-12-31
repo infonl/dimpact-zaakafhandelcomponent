@@ -15,6 +15,7 @@ import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.authentication.createLoggedInUser
 import nl.info.zac.search.model.FilterVeld
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
+import nl.info.zac.shared.model.SorteerRichting
 
 class RestZoekParametersConverterTest : BehaviorSpec({
     val loggedInUserInstance = mockk<Instance<LoggedInUser>>()
@@ -30,7 +31,7 @@ class RestZoekParametersConverterTest : BehaviorSpec({
                 type = ZoekObjectType.ZAAK,
                 rows = 10,
                 page = 2,
-                sorteerRichting = "asc",
+                sorteerRichting = SorteerRichting.ASC,
                 zoeken = emptyMap(),
                 filters = emptyMap(),
                 datums = emptyMap(),
@@ -59,7 +60,7 @@ class RestZoekParametersConverterTest : BehaviorSpec({
 
         given("a RestZoekParameters with alleenOpenstaandeZaken=true") {
             val params = createRestZoekParameters(
-                sorteerRichting = "asc",
+                sorteerRichting = SorteerRichting.ASC,
                 alleenOpenstaandeZaken = true,
                 alleenAfgeslotenZaken = false,
                 alleenMijnZaken = false,
@@ -80,7 +81,7 @@ class RestZoekParametersConverterTest : BehaviorSpec({
 
         given("a RestZoekParameters with alleenAfgeslotenZaken=true") {
             val params = createRestZoekParameters(
-                sorteerRichting = "asc",
+                sorteerRichting = SorteerRichting.ASC,
                 alleenAfgeslotenZaken = true,
                 alleenOpenstaandeZaken = false,
                 alleenMijnZaken = false,
@@ -103,7 +104,7 @@ class RestZoekParametersConverterTest : BehaviorSpec({
             val loggedInUser = createLoggedInUser(username = "fakeUsername")
             every { loggedInUserInstance.get() } returns loggedInUser
             val params = createRestZoekParameters(
-                sorteerRichting = "asc",
+                sorteerRichting = SorteerRichting.ASC,
                 alleenMijnZaken = true,
                 alleenMijnTaken = false,
                 alleenOpenstaandeZaken = false,
@@ -124,7 +125,7 @@ class RestZoekParametersConverterTest : BehaviorSpec({
 
         given("a RestZoekParameters with filters") {
             val params = createRestZoekParameters(
-                sorteerRichting = "asc",
+                sorteerRichting = SorteerRichting.ASC,
                 zoeken = emptyMap(),
                 datums = emptyMap(),
                 alleenOpenstaandeZaken = false,

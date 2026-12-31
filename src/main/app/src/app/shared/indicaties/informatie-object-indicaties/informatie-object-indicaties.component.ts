@@ -12,6 +12,7 @@ import { IndicatieItem } from "../../model/indicatie-item";
 import { DatumPipe } from "../../pipes/datum.pipe";
 import { I18nKeyPipe } from "../../pipes/i18n-key.pipe";
 import { GeneratedType } from "../../utils/generated-types";
+import { toI18nKey } from "../../utils/i18n-key";
 import { IndicatiesComponent } from "../indicaties.component";
 
 @Component({
@@ -110,8 +111,16 @@ export class InformatieObjectIndicatiesComponent extends IndicatiesComponent {
     return this.joinSoortAndDatum(ondertekening?.soort, ondertekening?.datum);
   }
 
-  private joinSoortAndDatum(soort?: string | null, datum?: string | null) {
-    return [soort, this.datumPipe.transform(datum)].filter(Boolean).join("-");
+  private joinSoortAndDatum(
+    soort?: GeneratedType<"RestOndertekeningSoort"> | null,
+    datum?: string | null,
+  ) {
+    const soortWeergave =
+      soort &&
+      this.translateService.instant(toI18nKey(`ondertekening.soort.${soort}`));
+    return [soortWeergave, this.datumPipe.transform(datum)]
+      .filter(Boolean)
+      .join("-");
   }
 
   private getVerzondenToelichting() {

@@ -594,7 +594,7 @@ class ZacClient(
                       "inverse": "false"
                     }
                   },
-                  "sorteerRichting": "",
+                  "sorteerRichting": null,
                   "type": "TAAK"
                 }
             """.trimIndent(),

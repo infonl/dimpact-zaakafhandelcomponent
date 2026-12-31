@@ -10,7 +10,7 @@ import jakarta.validation.constraints.PositiveOrZero
 import jakarta.ws.rs.DefaultValue
 import jakarta.ws.rs.QueryParam
 import nl.info.zac.app.shared.RestPageParameters
-import nl.info.zac.search.model.SorteerRichting
+import nl.info.zac.shared.model.SorteerRichting
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 

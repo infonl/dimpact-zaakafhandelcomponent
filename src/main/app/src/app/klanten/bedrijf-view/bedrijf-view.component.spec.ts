@@ -48,7 +48,7 @@ function makeBedrijf(
     rsin: "123456789",
     type: "RECHTSPERSOON",
     adres: {
-      type: "bezoekadres",
+      type: "BEZOEKADRES",
       isAfgeschermd: false,
       volledigAdres: "Teststraat 1, 1234AB Amsterdam",
     },
@@ -69,7 +69,7 @@ function makeBedrijfsprofiel(
     website: "https://testbedrijf.nl",
     adressen: [
       {
-        type: "bezoekadres",
+        type: "BEZOEKADRES",
         volledigAdres: "Teststraat 1, 1234AB Amsterdam",
       },
     ],
@@ -163,11 +163,11 @@ describe(BedrijfViewComponent.name, () => {
         makeBedrijfsprofiel({
           adressen: [
             {
-              type: "correspondentieadres",
+              type: "CORRESPONDENTIEADRES",
               volledigAdres: "Postbus 12, 1000AA Amsterdam",
             },
             {
-              type: "bezoekadres",
+              type: "BEZOEKADRES",
               volledigAdres: "Teststraat 1A, 1234AB Amsterdam",
             },
           ],
@@ -387,7 +387,7 @@ describe(BedrijfViewComponent.name, () => {
             website: "https://anderbedrijf.nl",
             adressen: [
               {
-                type: "bezoekadres",
+                type: "BEZOEKADRES",
                 volledigAdres: "Anderestraat 2, 1234AB Amsterdam",
               },
             ],
@@ -430,6 +430,19 @@ describe(BedrijfViewComponent.name, () => {
   });
 
   describe("profiel fields", () => {
+    it("renders an adres with an unknown type under the general label", async () => {
+      await renderBedrijf();
+      (await expectRequest(vestigingsprofielUrl)).flush(
+        makeBedrijfsprofiel({
+          adressen: [
+            { type: null, volledigAdres: "Teststraat 1, 1234AB Amsterdam" },
+          ],
+        }),
+      );
+
+      await expectStaticText("adres", "Teststraat 1, 1234AB Amsterdam");
+    });
+
     it("renders each adres once after the profiel ophalen button is clicked", async () => {
       await renderWithProfiel();
 

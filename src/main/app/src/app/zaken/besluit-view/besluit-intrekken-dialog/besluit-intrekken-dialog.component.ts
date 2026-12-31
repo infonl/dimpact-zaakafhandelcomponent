@@ -26,7 +26,7 @@ import { ZakenService } from "../../zaken.service";
 
 type VervalRedenOption = {
   label: string;
-  value: GeneratedType<"VervalredenEnum">;
+  value: GeneratedType<"RestBesluitVervalreden">;
 };
 
 @Component({
@@ -114,10 +114,12 @@ export class BesluitIntrekkenDialogComponent {
 
   protected intrekken() {
     const { vervaldatum, vervalreden, toelichting } = this.form.getRawValue();
+    if (!vervalreden) return;
+
     this.mutation.mutate({
       besluitUuid: this.besluit.uuid,
       vervaldatum: toApiDate(vervaldatum),
-      vervalreden: vervalreden?.value ?? "",
+      vervalreden: vervalreden.value,
       reden: toelichting ?? "",
     });
   }

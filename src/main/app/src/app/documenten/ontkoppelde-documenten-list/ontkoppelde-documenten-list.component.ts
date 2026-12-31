@@ -36,7 +36,7 @@ import {
   MatDrawerContainer,
   MatDrawerContent,
 } from "@angular/material/sidenav";
-import { MatSort, MatSortHeader, SortDirection } from "@angular/material/sort";
+import { MatSort, MatSortHeader } from "@angular/material/sort";
 import {
   MatCell,
   MatCellDef,
@@ -73,6 +73,7 @@ import { WerklijstComponent } from "../../shared/dynamic-table/datasource/werkli
 import { PutBody } from "../../shared/http/http-client";
 import { injectLastSuccessfulSearch } from "../../shared/http/last-successful-search";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
+import { SortDirectionPipe } from "../../shared/pipes/sort-direction.pipe";
 import { ReadMoreComponent } from "../../shared/read-more/read-more.component";
 import {
   SessionStorageUtil,
@@ -81,6 +82,10 @@ import {
 import { DateRangeFilterComponent } from "../../shared/table-zoek-filters/date-range-filter/date-range-filter.component";
 import { TekstFilterComponent } from "../../shared/table-zoek-filters/tekst-filter/tekst-filter.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import {
+  toSortDirection,
+  toSorteerRichting,
+} from "../../shared/utils/sort-direction";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { OntkoppeldeDocumentenService } from "../ontkoppelde-documenten.service";
 
@@ -90,6 +95,7 @@ type DetachedDocumentSearch = PutBody<"/rest/ontkoppeldedocumenten"> & {
 
 @Component({
   imports: [
+    SortDirectionPipe,
     ZaakIdentificatieComponent,
     RouterLink,
     MatDrawerContainer,
@@ -215,11 +221,11 @@ export class OntkoppeldeDocumentenListComponent
     this.createDefaultParameters();
   protected readonly listParametersSort: {
     sort: keyof PutBody<"/rest/ontkoppeldedocumenten">;
-    order: "desc" | "asc";
+    order: GeneratedType<"SorteerRichting">;
     filtersType: ZoekFilters["filtersType"];
   } = {
     sort: "ontkoppeldOp",
-    order: "desc",
+    order: "DESC",
     filtersType: "DetachedDocumentListParameters",
   };
   protected readonly filterOntkoppeldDoor = computed(
@@ -292,7 +298,7 @@ export class OntkoppeldeDocumentenListComponent
   override ngOnInit() {
     super.ngOnInit();
     this.listParameters = SessionStorageUtil.getItem(
-      "ONTKOPPELDE_DOCUMENTEN_ZOEKPARAMETERS" satisfies WerklijstZoekParameter,
+      "ONTKOPPELDE_DOCUMENTEN_LIJSTPARAMETERS" satisfies WerklijstZoekParameter,
       this.createDefaultParameters(),
     );
   }
@@ -351,12 +357,13 @@ export class OntkoppeldeDocumentenListComponent
 
   private revert(search: DetachedDocumentSearch) {
     this.listParameters = SessionStorageUtil.setItem(
-      "ONTKOPPELDE_DOCUMENTEN_ZOEKPARAMETERS" satisfies WerklijstZoekParameter,
+      "ONTKOPPELDE_DOCUMENTEN_LIJSTPARAMETERS" satisfies WerklijstZoekParameter,
       search,
     );
     this.sort().active = search.sort ?? this.listParametersSort.sort;
-    this.sort().direction = (search.order ?? this.listParametersSort.order) as
-      "asc" | "desc";
+    this.sort().direction = toSortDirection(
+      search.order ?? this.listParametersSort.order,
+    );
     this.paginator().pageIndex = search.page ?? 0;
     this.paginator().pageSize = search.maxResults ?? this.paginator().pageSize;
   }
@@ -371,11 +378,11 @@ export class OntkoppeldeDocumentenListComponent
 
   protected updateListParameters() {
     this.listParameters.sort = this.sort().active;
-    this.listParameters.order = this.sort().direction;
+    this.listParameters.order = toSorteerRichting(this.sort().direction);
     this.listParameters.page = this.paginator().pageIndex;
     this.listParameters.maxResults = this.paginator().pageSize;
     SessionStorageUtil.setItem(
-      "ONTKOPPELDE_DOCUMENTEN_ZOEKPARAMETERS" satisfies WerklijstZoekParameter,
+      "ONTKOPPELDE_DOCUMENTEN_LIJSTPARAMETERS" satisfies WerklijstZoekParameter,
       this.listParameters,
     );
   }
@@ -482,11 +489,11 @@ export class OntkoppeldeDocumentenListComponent
 
   protected resetSearch() {
     this.listParameters = SessionStorageUtil.setItem(
-      "ONTKOPPELDE_DOCUMENTEN_ZOEKPARAMETERS" satisfies WerklijstZoekParameter,
+      "ONTKOPPELDE_DOCUMENTEN_LIJSTPARAMETERS" satisfies WerklijstZoekParameter,
       this.createDefaultParameters(),
     );
     this.sort().active = this.listParametersSort.sort;
-    this.sort().direction = this.listParametersSort.order;
+    this.sort().direction = toSortDirection(this.listParametersSort.order);
     this.paginator().pageIndex = 0;
     this.filterChange.emit();
   }
@@ -503,7 +510,7 @@ export class OntkoppeldeDocumentenListComponent
       };
       this.sort().active =
         this.listParameters.sort ?? this.listParametersSort.sort;
-      this.sort().direction = this.listParameters.order as SortDirection;
+      this.sort().direction = toSortDirection(this.listParameters.order);
       this.paginator().pageIndex = 0;
       this.filterChange.emit();
     } else {
@@ -533,7 +540,7 @@ export class OntkoppeldeDocumentenListComponent
   protected createDefaultParameters() {
     return {
       sort: "ontkoppeldOp",
-      order: "desc",
+      order: "DESC",
       filtersType: "DetachedDocumentListParameters",
     } satisfies DetachedDocumentSearch;
   }
@@ -549,7 +556,7 @@ export class OntkoppeldeDocumentenListComponent
     // Make sure when returning to this component, the very first page is loaded
     this.listParameters.page = 0;
     SessionStorageUtil.setItem(
-      "ONTKOPPELDE_DOCUMENTEN_ZOEKPARAMETERS" satisfies WerklijstZoekParameter,
+      "ONTKOPPELDE_DOCUMENTEN_LIJSTPARAMETERS" satisfies WerklijstZoekParameter,
       this.listParameters,
     );
   }

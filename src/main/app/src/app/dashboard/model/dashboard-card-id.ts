@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
+import { GeneratedType } from "../../shared/utils/generated-types";
+
 /* These are the available dashboard cards.*/
 export const DashboardCardId = {
   MIJN_DOCUMENTEN_NIEUW: "MIJN_DOCUMENTEN_NIEUW",
@@ -11,6 +13,7 @@ export const DashboardCardId = {
   MIJN_ZAKEN: "MIJN_ZAKEN",
   MIJN_ZAKEN_NIEUW: "MIJN_ZAKEN_NIEUW",
   MIJN_ZAKEN_WAARSCHUWING: "MIJN_ZAKEN_WAARSCHUWING",
-} as const;
-export type DashboardCardId =
-  (typeof DashboardCardId)[keyof typeof DashboardCardId];
+} as const satisfies {
+  [ID in GeneratedType<"DashboardCardId">]: ID;
+};
+export type DashboardCardId = GeneratedType<"DashboardCardId">;

@@ -14,6 +14,7 @@ import nl.info.client.zgw.zrc.model.generated.Zaak
 import nl.info.client.zgw.zrc.model.zaakobjecten.ObjectNummeraanduiding
 import nl.info.client.zgw.zrc.model.zaakobjecten.ZaakobjectNummeraanduiding
 import nl.info.client.zgw.zrc.model.zaakobjecten.ZaakobjectNummeraanduidingRequest
+import nl.info.zac.app.shared.toEnumWithSameName
 import nl.info.zac.util.joinNonBlank
 import java.net.URI
 
@@ -28,9 +29,9 @@ class RestNummeraanduiding : RestBagObject() {
 
     var postcode: String? = null
 
-    var typeAdresseerbaarObject: TypeAdresseerbaarObject? = null
+    var typeAdresseerbaarObject: RestAdresseerbaarObjectType? = null
 
-    var status: StatusNaamgeving? = null
+    var status: RestNaamgevingStatus? = null
 
     var woonplaats: RestWoonplaats? = null
 
@@ -69,8 +70,9 @@ fun ZaakobjectNummeraanduiding.toRestNummeraanduiding() =
                 objectNummeraanduiding.huisletter,
                 objectNummeraanduiding.huisnummertoevoeging
             )
-            status = StatusNaamgeving.fromValue(objectNummeraanduiding.status)
-            typeAdresseerbaarObject = TypeAdresseerbaarObject.fromValue(objectNummeraanduiding.typeAdresseerbaarObject)
+            status = StatusNaamgeving.fromValue(objectNummeraanduiding.status).toEnumWithSameName()
+            typeAdresseerbaarObject =
+                TypeAdresseerbaarObject.fromValue(objectNummeraanduiding.typeAdresseerbaarObject).toEnumWithSameName()
         }
     }
 
@@ -84,8 +86,8 @@ fun RestNummeraanduiding.toZaakobjectNummeraanduidingRequest(zaak: Zaak) =
             huisletter = huisletter,
             huisnummertoevoeging = huisnummertoevoeging,
             postcode = postcode,
-            typeAdresseerbaarObject = typeAdresseerbaarObject?.toString(),
-            status = status?.toString()
+            typeAdresseerbaarObject = typeAdresseerbaarObject?.toEnumWithSameName<TypeAdresseerbaarObject>()?.toString(),
+            status = status?.toEnumWithSameName<StatusNaamgeving>()?.toString()
         )
     )
 
@@ -100,7 +102,7 @@ fun Nummeraanduiding.toRestNummeraanduiding() = RestNummeraanduiding().apply {
         this@toRestNummeraanduiding.huisletter,
         this@toRestNummeraanduiding.huisnummertoevoeging
     )
-    status = this@toRestNummeraanduiding.status
-    typeAdresseerbaarObject = this@toRestNummeraanduiding.typeAdresseerbaarObject
+    status = this@toRestNummeraanduiding.status?.toEnumWithSameName()
+    typeAdresseerbaarObject = this@toRestNummeraanduiding.typeAdresseerbaarObject?.toEnumWithSameName()
     isGeconstateerd = this@toRestNummeraanduiding.geconstateerd == Indicatie.J
 }

@@ -14,6 +14,8 @@ import { IndicatiesLayout } from "../indicaties.component";
 import { InformatieObjectIndicatiesComponent } from "./informatie-object-indicaties.component";
 
 const translations = {
+  "ondertekening.soort.digitaal": "digitaal",
+  "ondertekening.soort.analoog": "analoog",
   "msg.document.vergrendeld": "Vergrendeld door {{gebruiker}}",
   "msg.document.besluit": "Vastgelegd in een besluit",
 };
@@ -26,7 +28,7 @@ const makeDocument = (
 ): GeneratedType<"RestEnkelvoudigInformatieobject"> =>
   fromPartial<GeneratedType<"RestEnkelvoudigInformatieobject">>({
     gelockedDoor: { username: "fakeUserId", naam: "fakeGelockedDoorNaam" },
-    ondertekening: { soort: "fakeDocumentSoort", datum: "2024-01-15" },
+    ondertekening: { soort: "DIGITAAL", datum: "2024-01-15" },
     verzenddatum: "2024-01-20",
     indicaties,
   });
@@ -36,7 +38,7 @@ const makeDocumentZoekObject = (
 ): GeneratedType<"RestDocumentZoekObject"> =>
   fromPartial<GeneratedType<"RestDocumentZoekObject">>({
     vergrendeldDoor: "fakeVergrendeldDoor",
-    ondertekeningSoort: "fakeZoekObjectSoort",
+    ondertekeningSoort: "ANALOOG",
     ondertekeningDatum: "2024-03-10",
     verzenddatum: "2024-03-15",
     indicaties,
@@ -103,7 +105,7 @@ describe(InformatieObjectIndicatiesComponent.name, () => {
         indicatie: "ONDERTEKEND",
         expectedIcon: "fact_check",
         isHighlighted: false,
-        expectedToelichting: `fakeDocumentSoort-${dutchShortDate("15", "01", "2024")}`,
+        expectedToelichting: `digitaal-${dutchShortDate("15", "01", "2024")}`,
       },
       {
         indicatie: "BESLUIT",
@@ -221,7 +223,7 @@ describe(InformatieObjectIndicatiesComponent.name, () => {
         indicatie: "ONDERTEKEND",
         expectedIcon: "fact_check",
         isHighlighted: false,
-        expectedToelichting: `fakeZoekObjectSoort-${dutchShortDate("10", "03", "2024")}`,
+        expectedToelichting: `analoog-${dutchShortDate("10", "03", "2024")}`,
       },
       {
         indicatie: "BESLUIT",

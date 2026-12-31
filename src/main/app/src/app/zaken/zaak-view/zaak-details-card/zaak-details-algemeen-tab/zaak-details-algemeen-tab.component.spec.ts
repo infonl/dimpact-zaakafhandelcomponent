@@ -196,7 +196,7 @@ describe(ZaakDetailsAlgemeenTabComponent.name, () => {
 
   describe("afleidingswijzeBrondatum", () => {
     const zaakWithAfleidingswijze = (
-      afleidingswijze: GeneratedType<"AfleidingswijzeEnum">,
+      afleidingswijze: GeneratedType<"RestAfleidingswijze">,
       datumKenmerkOmschrijving?: string,
     ) => ({
       ...zaak,
@@ -204,7 +204,7 @@ describe(ZaakDetailsAlgemeenTabComponent.name, () => {
         resultaattype: fromPartial<GeneratedType<"RestResultaattype">>({
           datumKenmerkOmschrijving,
           bronArchiefprocedure: fromPartial<
-            GeneratedType<"BrondatumArchiefprocedure">
+            GeneratedType<"RestBrondatumArchiefprocedure">
           >({
             afleidingswijze,
           }),
@@ -272,7 +272,7 @@ describe(ZaakDetailsAlgemeenTabComponent.name, () => {
         resultaattype: fromPartial<GeneratedType<"RestResultaattype">>({
           naam: "fakeResultaattypeNaam",
           bronArchiefprocedure: fromPartial<
-            GeneratedType<"BrondatumArchiefprocedure">
+            GeneratedType<"RestBrondatumArchiefprocedure">
           >({
             afleidingswijze: "TERMIJN",
           }),

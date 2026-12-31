@@ -5,7 +5,6 @@
 package nl.info.zac.app.zaak.model.besluit
 
 import jakarta.json.bind.annotation.JsonbProperty
-import nl.info.client.zgw.brc.model.generated.VervalredenEnum
 import nl.info.zac.app.informatieobjecten.model.RestEnkelvoudigInformatieobject
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
@@ -30,7 +29,7 @@ data class RestBesluit(
 
     var vervaldatum: LocalDate? = null,
 
-    var vervalreden: VervalredenEnum? = null,
+    var vervalreden: RestBesluitVervalreden? = null,
 
     var publicationDate: LocalDate? = null,
 

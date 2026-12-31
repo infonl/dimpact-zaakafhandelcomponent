@@ -26,7 +26,8 @@ import nl.info.client.zgw.ztc.model.generated.ZaakType
 import nl.info.zac.app.identity.converter.RestGroupConverter
 import nl.info.zac.app.identity.converter.RestUserConverter
 import nl.info.zac.app.policy.model.toRestZaakRechten
-import nl.info.zac.app.shared.toRestVertrouwelijkheidaanduiding
+import nl.info.zac.app.shared.toEnumWithSameName
+import nl.info.zac.app.shared.toNullableEnumWithSameName
 import nl.info.zac.app.zaak.model.RestGerelateerdeZaak
 import nl.info.zac.app.zaak.model.RestZaak
 import nl.info.zac.app.zaak.model.RestZaakKenmerk
@@ -128,7 +129,7 @@ class RestZaakConverter @Inject constructor(
         val bpmnProcessDefinition = bpmnService.findProcessDefinitionByZaak(zaak.uuid)
         return RestZaak(
             archiefActiedatum = zaak.archiefactiedatum,
-            archiefNominatie = zaak.archiefnominatie?.name,
+            archiefNominatie = zaak.archiefnominatie?.toNullableEnumWithSameName(),
             behandelaar = behandelaar,
             besluiten = besluiten,
             bpmnProcessDefinition = bpmnProcessDefinition?.toRestZaakBpmnProcessDefinition(),
@@ -182,7 +183,7 @@ class RestZaakConverter @Inject constructor(
             uiterlijkeEinddatumAfdoening = zaak.uiterlijkeEinddatumAfdoening,
             uuid = zaak.uuid,
             verantwoordelijkeOrganisatie = zaak.verantwoordelijkeOrganisatie,
-            vertrouwelijkheidaanduiding = zaak.vertrouwelijkheidaanduiding?.toRestVertrouwelijkheidaanduiding(),
+            vertrouwelijkheidaanduiding = zaak.vertrouwelijkheidaanduiding?.toEnumWithSameName(),
             zaakdata = zaakData,
             isZaakdataGearchiveerd = isZaakdataGearchiveerd,
             zaakgeometrie = zaak.zaakgeometrie?.toRestGeometry(),

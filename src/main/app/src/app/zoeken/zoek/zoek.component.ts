@@ -43,7 +43,6 @@ import { injectLastSuccessfulSearch } from "../../shared/http/last-successful-se
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { getDefaultZoekParameters } from "../model/zoek-parameters";
 import { ZoekType } from "../model/zoek-type";
-import { ZoekVeld } from "../model/zoek-veld";
 import { ZoekenService } from "../zoeken.service";
 import { DateFilterComponent } from "./filters/date-filter/date-filter.component";
 import { MultiFacetFilterComponent } from "./filters/multi-facet-filter/multi-facet-filter.component";
@@ -52,7 +51,7 @@ import { ZoekResultaatComponent } from "./zoek-resultaat/zoek-resultaat.componen
 
 type Zoekopdracht = {
   zoekParameters: GeneratedType<"RestZoekParameters">;
-  zoekVeld: ZoekVeld;
+  zoekVeld: GeneratedType<"ZoekVeld">;
   trefwoorden: string;
 };
 
@@ -109,14 +108,15 @@ export class ZoekComponent implements AfterViewInit, OnDestroy {
 
   protected readonly zoekType = signal(ZoekType.ZAC);
   protected readonly ZoekType = ZoekType;
-  protected readonly ZoekVeld = ZoekVeld;
-  protected zoekveldControl = new FormControl<ZoekVeld>(ZoekVeld.ALLE);
+  protected zoekveldControl = new FormControl<GeneratedType<"ZoekVeld">>(
+    "ALLE",
+  );
   protected trefwoordenControl = new FormControl("");
   protected readonly hasSearched = signal(false);
 
   private readonly requestedZoekopdracht = signal<Zoekopdracht>({
     zoekParameters: { ...getDefaultZoekParameters(), rows: 10 },
-    zoekVeld: ZoekVeld.ALLE,
+    zoekVeld: "ALLE",
     trefwoorden: "",
   });
 
@@ -236,7 +236,7 @@ export class ZoekComponent implements AfterViewInit, OnDestroy {
     const trefwoorden = this.trefwoordenControl.value ?? "";
     const zoekopdracht: Zoekopdracht = {
       zoekParameters,
-      zoekVeld: this.zoekveldControl.value ?? ZoekVeld.ALLE,
+      zoekVeld: this.zoekveldControl.value ?? "ALLE",
       trefwoorden,
     };
     this.zonderTrefwoorden.set(!trefwoorden);
@@ -306,14 +306,14 @@ export class ZoekComponent implements AfterViewInit, OnDestroy {
   protected reset() {
     this.zoekenService.hasSearched.set(false);
     this.trefwoordenControl.setValue("");
-    this.zoekveldControl.setValue(ZoekVeld.ALLE);
+    this.zoekveldControl.setValue("ALLE");
     this.zonderTrefwoorden.set(false);
     this.requestedZoekopdracht.set({
       zoekParameters: {
         ...getDefaultZoekParameters(),
         rows: this.zoekParameters().rows,
       },
-      zoekVeld: ZoekVeld.ALLE,
+      zoekVeld: "ALLE",
       trefwoorden: "",
     });
     this.search.clear();

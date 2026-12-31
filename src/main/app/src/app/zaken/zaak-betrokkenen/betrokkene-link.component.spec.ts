@@ -22,7 +22,7 @@ const makePersoonBetrokkene = (
   fields: Partial<GeneratedType<"RestZaakBetrokkene">> = {},
 ) =>
   fromPartial<GeneratedType<"RestZaakBetrokkene">>({
-    type: "BSN",
+    type: "NATUURLIJK_PERSOON",
     identificatieType: "BSN",
     temporaryPersonId: "temp-person-123",
     ...fields,
@@ -32,7 +32,7 @@ const makeBedrijfBetrokkene = (
   fields: Partial<GeneratedType<"RestZaakBetrokkene">> = {},
 ) =>
   fromPartial<GeneratedType<"RestZaakBetrokkene">>({
-    type: "RSIN",
+    type: "NIET_NATUURLIJK_PERSOON",
     identificatieType: "RSIN",
     kvkNummer: "12345678",
     ...fields,

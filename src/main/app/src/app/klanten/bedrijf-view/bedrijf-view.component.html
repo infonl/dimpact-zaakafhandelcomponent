@@ -66,7 +66,7 @@
             }
             @for (adres of adressen(); track adres) {
               <zac-static-text
-                [label]="adres.type"
+                [label]="adres.type ?? 'adres' | zacI18nKey"
                 [value]="adres.volledigAdres"
               />
             }

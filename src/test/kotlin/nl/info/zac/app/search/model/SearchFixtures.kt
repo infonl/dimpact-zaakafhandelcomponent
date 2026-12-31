@@ -86,7 +86,7 @@ fun createRestZoekParameters(
         DatumVeld.STARTDATUM to RestDateRange()
     ),
     sorteerVeld: SorteerVeld = SorteerVeld.CREATED,
-    sorteerRichting: String = "ASC",
+    sorteerRichting: SorteerRichting = SorteerRichting.ASC,
     rows: Int = 0,
     page: Int = 0,
     alleenMijnZaken: Boolean = false,
@@ -171,7 +171,7 @@ fun createZoekParameters(
     zoekObjectType: ZoekObjectType = ZoekObjectType.ZAAK,
     datums: EnumMap<DatumVeld, DateRange> = EnumMap<DatumVeld, DateRange>(DatumVeld::class.java),
     sorteerVeld: SorteerVeld = SorteerVeld.CREATED,
-    sorteerRichting: SorteerRichting = SorteerRichting.ASCENDING
+    sorteerRichting: SorteerRichting? = SorteerRichting.ASC
 ) = ZoekParameters(zoekObjectType).apply {
     this.rows = rows
     this.start = start

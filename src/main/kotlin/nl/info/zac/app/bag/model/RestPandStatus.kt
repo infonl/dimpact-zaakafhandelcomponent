@@ -1,0 +1,18 @@
+/*
+ * SPDX-FileCopyrightText: 2026 INFO.nl
+ * SPDX-License-Identifier: EUPL-1.2+
+ */
+package nl.info.zac.app.bag.model
+
+enum class RestPandStatus {
+    BOUWVERGUNNING_VERLEEND,
+    NIET_GEREALISEERD_PAND,
+    BOUW_GESTART,
+    PAND_IN_GEBRUIK_NIET_INGEMETEN,
+    PAND_IN_GEBRUIK,
+    VERBOUWING_PAND,
+    SLOOPVERGUNNING_VERLEEND,
+    PAND_GESLOOPT,
+    PAND_BUITEN_GEBRUIK,
+    PAND_TEN_ONRECHTE_OPGEVOERD
+}

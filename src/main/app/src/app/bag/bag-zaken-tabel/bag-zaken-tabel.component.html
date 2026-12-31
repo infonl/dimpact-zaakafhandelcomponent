@@ -23,7 +23,7 @@
         matSort
         [dataSource]="zoekResultaat().resultaten"
         [matSortActive]="zoekParameters().sorteerVeld ?? ''"
-        [matSortDirection]="zoekParameters().sorteerRichting"
+        [matSortDirection]="zoekParameters().sorteerRichting | zacSortDirection"
         (matSortChange)="sortChanged($event)"
       >
         <ng-container matColumnDef="identificatie_filter">

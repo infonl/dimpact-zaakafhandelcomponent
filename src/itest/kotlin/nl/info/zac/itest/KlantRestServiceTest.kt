@@ -203,7 +203,7 @@ class KlantRestServiceTest : BehaviorSpec({
                         JSONArray(responseBody).length() shouldBe ROLTYPE_COUNT
                         with(JSONArray(responseBody)[0].toString()) {
                             shouldContainJsonKeyValue("naam", "Behandelaar")
-                            shouldContainJsonKeyValue("omschrijvingGeneriekEnum", "behandelaar")
+                            shouldContainJsonKeyValue("omschrijvingGeneriekEnum", "BEHANDELAAR")
                         }
                     }
                 }
@@ -511,7 +511,7 @@ class KlantRestServiceTest : BehaviorSpec({
                     responseBody shouldEqualJson """
                     {
                       "adres": {
-                        "type": "bezoekadres",
+                        "type": "BEZOEKADRES",
                         "isAfgeschermd": false,
                         "volledigAdres": "$TEST_KVK_ADRES_1, $TEST_KVK_PLAATS_1"
                       },
@@ -547,7 +547,7 @@ class KlantRestServiceTest : BehaviorSpec({
                     responseBody shouldEqualJson """
                     {
                       "adres": {
-                        "type": "bezoekadres",
+                        "type": "BEZOEKADRES",
                         "isAfgeschermd": false,
                         "volledigAdres": "$TEST_KVK_ADRES_1, $TEST_KVK_PLAATS_1"
                       },
@@ -574,7 +574,7 @@ class KlantRestServiceTest : BehaviorSpec({
                         val adressen = JSONObject(responseBody).getJSONArray("adressen")
                         adressen.length() shouldBe 1
                         with(JSONArray(adressen).get(0).toString()) {
-                            shouldContainJsonKeyValue("type", "bezoekadres")
+                            shouldContainJsonKeyValue("type", "BEZOEKADRES")
                             shouldContainJsonKeyValue("isAfgeschermd", false)
                             shouldContainJsonKeyValue("volledigAdres", TEST_KVK_VESTIGING1_PROFIEL_VOLLEDIG_ADRES)
                         }
@@ -620,7 +620,7 @@ class KlantRestServiceTest : BehaviorSpec({
                         val adressen = JSONObject(responseBody).getJSONArray("adressen")
                         adressen.length() shouldBe 1
                         with(JSONArray(adressen).get(0).toString()) {
-                            shouldContainJsonKeyValue("type", "bezoekadres")
+                            shouldContainJsonKeyValue("type", "BEZOEKADRES")
                             shouldContainJsonKeyValue("isAfgeschermd", false)
                             shouldContainJsonKeyValue("volledigAdres", TEST_KVK_BASISPROFIEL_VOLLEDIG_ADRES)
                         }
@@ -664,7 +664,7 @@ class KlantRestServiceTest : BehaviorSpec({
                         "foutmelding" : "",
                         "resultaten" : [ {
                             "adres" : {
-                              "type": "bezoekadres",
+                              "type": "BEZOEKADRES",
                               "isAfgeschermd": false,
                               "volledigAdres": "$TEST_KVK_ADRES_1, $TEST_KVK_PLAATS_1"
                             },
@@ -698,7 +698,7 @@ class KlantRestServiceTest : BehaviorSpec({
                         "foutmelding" : "",
                         "resultaten" : [ {
                             "adres" : {
-                              "type": "bezoekadres",
+                              "type": "BEZOEKADRES",
                               "isAfgeschermd": false,
                               "volledigAdres": "$TEST_KVK_ADRES_1, $TEST_KVK_PLAATS_1"
                             },
@@ -789,7 +789,7 @@ class KlantRestServiceTest : BehaviorSpec({
                     responseBody shouldEqualJson """
                     {
                       "adres" : {
-                        "type": "bezoekadres",
+                        "type": "BEZOEKADRES",
                         "isAfgeschermd": false,
                         "volledigAdres": "$TEST_KVK_ADRES_1, $TEST_KVK_PLAATS_1"
                       },
@@ -820,7 +820,7 @@ class KlantRestServiceTest : BehaviorSpec({
                     responseBody shouldEqualJson """
                     {
                       "adres" : {
-                        "type": "bezoekadres",
+                        "type": "BEZOEKADRES",
                         "isAfgeschermd": false,
                         "volledigAdres": "$TEST_KVK_ADRES_1, $TEST_KVK_PLAATS_1"
                       },
@@ -931,7 +931,7 @@ class KlantRestServiceTest : BehaviorSpec({
                     responseBody shouldEqualJson """
                     {
                       "adres": {
-                        "type": "bezoekadres",
+                        "type": "BEZOEKADRES",
                         "isAfgeschermd": false,
                         "volledigAdres": "$TEST_KVK_VESTIGING2_ADRES",
                         "postcode": "1234AB"
@@ -960,23 +960,23 @@ class KlantRestServiceTest : BehaviorSpec({
                     val numberOfAdressen = 4
                     adressen.length() shouldBe numberOfAdressen
                     with(JSONArray(adressen).get(0).toString()) {
-                        shouldContainJsonKeyValue("type", "bezoekadres")
+                        shouldContainJsonKeyValue("type", "BEZOEKADRES")
                         shouldContainJsonKeyValue("isAfgeschermd", false)
                         shouldContainJsonKeyValue("volledigAdres", TEST_KVK_VESTIGING2_BEZOEKADRES_1)
                     }
                     with(JSONArray(adressen).get(1).toString()) {
-                        shouldContainJsonKeyValue("type", "bezoekadres")
+                        shouldContainJsonKeyValue("type", "BEZOEKADRES")
                         shouldContainJsonKeyValue("isAfgeschermd", false)
                         shouldContainJsonKeyValue("volledigAdres", TEST_KVK_VESTIGING2_BEZOEKADRES_2)
                     }
                     with(JSONArray(adressen).get(2).toString()) {
-                        shouldContainJsonKeyValue("type", "correspondentieadres")
+                        shouldContainJsonKeyValue("type", "CORRESPONDENTIEADRES")
                         shouldContainJsonKeyValue("isAfgeschermd", false)
                         shouldContainJsonKeyValue("volledigAdres", TEST_KVK_VESTIGING2_CORRESPONDENTIEADRES_1)
                     }
                     val lastAdresIndex = 3
                     with(JSONArray(adressen).get(lastAdresIndex).toString()) {
-                        shouldContainJsonKeyValue("type", "correspondentieadres")
+                        shouldContainJsonKeyValue("type", "CORRESPONDENTIEADRES")
                         shouldContainJsonKeyValue("isAfgeschermd", false)
                         shouldContainJsonKeyValue("volledigAdres", TEST_KVK_VESTIGING2_CORRESPONDENTIEADRES_2)
                     }
@@ -1000,7 +1000,7 @@ class KlantRestServiceTest : BehaviorSpec({
                     responseBody shouldEqualJson """
                     {
                       "adres": {
-                        "type": "bezoekadres",
+                        "type": "BEZOEKADRES",
                         "isAfgeschermd": false,
                         "volledigAdres": "$TEST_KVK_VESTIGING3_ADRES"
                       },
@@ -1027,7 +1027,7 @@ class KlantRestServiceTest : BehaviorSpec({
                     val adressen = JSONObject(responseBody).getJSONArray("adressen")
                     adressen.length() shouldBe 1
                     with(JSONArray(adressen).get(0).toString()) {
-                        shouldContainJsonKeyValue("type", "bezoekadres")
+                        shouldContainJsonKeyValue("type", "BEZOEKADRES")
                         shouldContainJsonKeyValue("isAfgeschermd", false)
                         shouldContainJsonKeyValue("volledigAdres", TEST_KVK_VESTIGING3_PROFIEL_ADRES)
                     }
@@ -1051,7 +1051,7 @@ class KlantRestServiceTest : BehaviorSpec({
                     responseBody shouldEqualJson """
                     {
                       "adres": {
-                        "type": "bezoekadres",
+                        "type": "BEZOEKADRES",
                         "isAfgeschermd": false,
                         "volledigAdres": "$TEST_KVK_VESTIGING4_ADRES",
                         "postcode": "4321DC"
@@ -1079,7 +1079,7 @@ class KlantRestServiceTest : BehaviorSpec({
                     val adressen = JSONObject(responseBody).getJSONArray("adressen")
                     adressen.length() shouldBe 1
                     with(JSONArray(adressen).get(0).toString()) {
-                        shouldContainJsonKeyValue("type", "bezoekadres")
+                        shouldContainJsonKeyValue("type", "BEZOEKADRES")
                         shouldContainJsonKeyValue("isAfgeschermd", false)
                         shouldContainJsonKeyValue("volledigAdres", TEST_KVK_VESTIGING4_PROFIEL_ADRES)
                     }
@@ -1121,32 +1121,32 @@ class KlantRestServiceTest : BehaviorSpec({
                     [
                       {
                         "naam": "Belanghebbende",
-                        "omschrijvingGeneriekEnum": "belanghebbende",
+                        "omschrijvingGeneriekEnum": "BELANGHEBBENDE",
                         "uuid": "$ZAAKTYPE_CMMN_TEST_2_BETROKKENE_BELANGHEBBENDE"
                       },
                       {
                         "naam": "Bewindvoerder",
-                        "omschrijvingGeneriekEnum": "belanghebbende",
+                        "omschrijvingGeneriekEnum": "BELANGHEBBENDE",
                         "uuid": "$ZAAKTYPE_CMMN_TEST_2_BETROKKENE_BEWINDVOERDER"
                       },
                       {
                         "naam": "Contactpersoon",
-                        "omschrijvingGeneriekEnum": "belanghebbende",
+                        "omschrijvingGeneriekEnum": "BELANGHEBBENDE",
                         "uuid": "$ZAAKTYPE_CMMN_TEST_2_BETROKKENE_CONTACTPERSOON"
                       },
                       {
                         "naam": "Gemachtigde",
-                        "omschrijvingGeneriekEnum": "belanghebbende",
+                        "omschrijvingGeneriekEnum": "BELANGHEBBENDE",
                         "uuid": "$ZAAKTYPE_CMMN_TEST_2_BETROKKENE_GEMACHTIGDE"
                       },
                       {
                         "naam": "Medeaanvrager",
-                        "omschrijvingGeneriekEnum": "mede_initiator",
+                        "omschrijvingGeneriekEnum": "MEDE_INITIATOR",
                         "uuid": "$ZAAKTYPE_CMMN_TEST_2_BETROKKENE_MEDEAANVRAGER"
                       },
                       {
                         "naam": "Plaatsvervanger",
-                        "omschrijvingGeneriekEnum": "belanghebbende",
+                        "omschrijvingGeneriekEnum": "BELANGHEBBENDE",
                         "uuid": "$ZAAKTYPE_CMMN_TEST_2_BETROKKENE_PLAATSVERVANGER"
                       }
                     ]

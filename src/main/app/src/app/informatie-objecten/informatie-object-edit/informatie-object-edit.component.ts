@@ -171,9 +171,7 @@ export class InformatieObjectEditComponent {
           this.form.controls.verzenddatum.disable();
           this.form.controls.status.setValue(
             this.informatieobjectStatussen.find(
-              (option) =>
-                option.value.toLowerCase() ===
-                InformatieobjectStatus.DEFINITIEF,
+              (option) => option.value === InformatieobjectStatus.DEFINITIEF,
             ) ?? null,
           );
           return;

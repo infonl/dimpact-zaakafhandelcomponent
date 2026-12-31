@@ -163,7 +163,7 @@ fun createRestZaak(
         = RestVertrouwelijkheidaanduiding.OPENBAAR
 ) = RestZaak(
     archiefActiedatum = LocalDate.of(2023, 10, 15),
-    archiefNominatie = "Sample Archief Nominatie",
+    archiefNominatie = RestArchiefnominatie.BLIJVEND_BEWAREN,
     behandelaar = behandelaar,
     besluiten = listOf(createRestBesluit()),
     bpmnProcessDefinition = null,
@@ -223,7 +223,7 @@ fun createRestZaakCreateData(
     einddatumGepland: LocalDate? = null,
     communicatiekanaal: String? = "fakeCommunicatiekanaal",
     startDatum: LocalDate? = LocalDate.of(2023, 9, 15),
-    vertrouwelijkheidaanduiding: String = RestVertrouwelijkheidaanduiding.OPENBAAR.name,
+    vertrouwelijkheidaanduiding: RestVertrouwelijkheidaanduiding = RestVertrouwelijkheidaanduiding.OPENBAAR,
     isZaakspecifiekGeautoriseerd: Boolean? = null
 ) = RestZaakCreateData(
     omschrijving = description,

@@ -28,7 +28,8 @@ import nl.info.zac.app.informatieobjecten.model.RestGekoppeldeZaakEnkelvoudigInf
 import nl.info.zac.app.informatieobjecten.model.toRestOndertekening
 import nl.info.zac.app.policy.model.toRestDocumentRechten
 import nl.info.zac.app.shared.toDrcVertrouwelijkheidaanduidingEnum
-import nl.info.zac.app.shared.toRestVertrouwelijkheidaanduiding
+import nl.info.zac.app.shared.toEnumWithSameName
+import nl.info.zac.app.shared.toNullableEnumWithSameName
 import nl.info.zac.app.task.model.RestTaskDocumentData
 import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.configuration.ConfigurationService
@@ -153,12 +154,10 @@ class RestInformatieobjectConverter @Inject constructor(
         restEnkelvoudigInformatieobject.creatiedatum = enkelvoudigInformatieObject.creatiedatum
         if (enkelvoudigInformatieObject.vertrouwelijkheidaanduiding != null) {
             restEnkelvoudigInformatieobject.vertrouwelijkheidaanduiding =
-                enkelvoudigInformatieObject.vertrouwelijkheidaanduiding.toRestVertrouwelijkheidaanduiding()
+                enkelvoudigInformatieObject.vertrouwelijkheidaanduiding.toNullableEnumWithSameName()
         }
         restEnkelvoudigInformatieobject.auteur = enkelvoudigInformatieObject.auteur
-        if (enkelvoudigInformatieObject.status != null) {
-            restEnkelvoudigInformatieobject.status = enkelvoudigInformatieObject.status
-        }
+        restEnkelvoudigInformatieobject.status = enkelvoudigInformatieObject.status?.toNullableEnumWithSameName()
         restEnkelvoudigInformatieobject.formaat = enkelvoudigInformatieObject.formaat
 
         val taal = enkelvoudigInformatieObject.taal?.let { configurationService.findTaal(it) }
@@ -213,7 +212,7 @@ class RestInformatieobjectConverter @Inject constructor(
             informatieobjecttype = informatieObjectType?.url
             bestandsnaam = restEnkelvoudigInformatieobject.bestandsnaam
             beschrijving = restEnkelvoudigInformatieobject.beschrijving
-            status = restEnkelvoudigInformatieobject.status
+            status = restEnkelvoudigInformatieobject.status?.toEnumWithSameName()
             verzenddatum = restEnkelvoudigInformatieobject.verzenddatum
             ontvangstdatum = restEnkelvoudigInformatieobject.ontvangstdatum
             vertrouwelijkheidaanduiding = restEnkelvoudigInformatieobject.vertrouwelijkheidaanduiding
@@ -247,12 +246,10 @@ class RestInformatieobjectConverter @Inject constructor(
     ): RestEnkelvoudigInformatieObjectVersieGegevens {
         val restEnkelvoudigInformatieObjectVersieGegevens = RestEnkelvoudigInformatieObjectVersieGegevens()
         restEnkelvoudigInformatieObjectVersieGegevens.uuid = informatieobject.url.extractUuid()
-        if (informatieobject.status != null) {
-            restEnkelvoudigInformatieObjectVersieGegevens.status = informatieobject.status
-        }
+        restEnkelvoudigInformatieObjectVersieGegevens.status = informatieobject.status?.toNullableEnumWithSameName()
         if (informatieobject.vertrouwelijkheidaanduiding != null) {
             restEnkelvoudigInformatieObjectVersieGegevens.vertrouwelijkheidaanduiding =
-                informatieobject.vertrouwelijkheidaanduiding.toRestVertrouwelijkheidaanduiding()
+                informatieobject.vertrouwelijkheidaanduiding.toNullableEnumWithSameName()
         }
         restEnkelvoudigInformatieObjectVersieGegevens.beschrijving = informatieobject.beschrijving
         restEnkelvoudigInformatieObjectVersieGegevens.verzenddatum = informatieobject.verzenddatum
@@ -289,8 +286,8 @@ class RestInformatieobjectConverter @Inject constructor(
         restEnkelvoudigInformatieObjectVersieGegevens: RestEnkelvoudigInformatieObjectVersieGegevens
     ): EnkelvoudigInformatieObjectWithLockRequest {
         val enkelvoudigInformatieObjectWithLockData = EnkelvoudigInformatieObjectWithLockRequest()
-        if (restEnkelvoudigInformatieObjectVersieGegevens.status != null) {
-            enkelvoudigInformatieObjectWithLockData.status = restEnkelvoudigInformatieObjectVersieGegevens.status
+        restEnkelvoudigInformatieObjectVersieGegevens.status?.let {
+            enkelvoudigInformatieObjectWithLockData.status = it.toEnumWithSameName()
         }
         restEnkelvoudigInformatieObjectVersieGegevens.vertrouwelijkheidaanduiding?.let {
             enkelvoudigInformatieObjectWithLockData.vertrouwelijkheidaanduiding =

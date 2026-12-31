@@ -6,6 +6,7 @@
 package nl.info.zac.app.shared
 
 import jakarta.ws.rs.QueryParam
+import nl.info.zac.shared.model.SorteerRichting
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 
@@ -16,7 +17,7 @@ class RestListParameters {
     var sort: String? = null
 
     @field:QueryParam("order")
-    var order: String? = null
+    var order: SorteerRichting? = null
 
     @field:QueryParam("page")
     var page: Int = 0

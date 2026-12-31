@@ -27,7 +27,7 @@ import nl.info.zac.healthcheck.createZaaktypeInrichtingscheck
 import nl.info.zac.healthcheck.model.ZaaktypeInrichtingscheck
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.exception.PolicyException
-import nl.info.zac.search.model.SorteerRichting
+import nl.info.zac.shared.model.SorteerRichting
 import nl.info.zac.time.ZacTime
 import java.time.LocalDate
 

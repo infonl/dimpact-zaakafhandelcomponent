@@ -9,7 +9,7 @@
     matSort
     matSortDisableClear
     [matSortActive]="zoekParameters().sorteerVeld ?? ''"
-    [matSortDirection]="zoekParameters().sorteerRichting"
+    [matSortDirection]="zoekParameters().sorteerRichting | zacSortDirection"
     [dataSource]="dataSource"
   >
     <ng-container matColumnDef="naam">

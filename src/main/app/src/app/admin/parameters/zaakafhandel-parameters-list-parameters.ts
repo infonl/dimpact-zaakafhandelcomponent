@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { SortDirection } from "@angular/material/sort";
 import { ToggleSwitchOptions } from "../../shared/table-zoek-filters/toggle-filter/toggle-switch-options";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakafhandelParametersListQuery } from "../zaakafhandel-parameters.service";
@@ -13,7 +12,7 @@ export const ZAAKAFHANDELPARAMETERS_PAGE_SIZE = 25;
 export type ZaakafhandelParametersListParameters = {
   page: number;
   sort: string;
-  order: SortDirection;
+  order: GeneratedType<"SorteerRichting"> | null;
   valide: ToggleSwitchOptions;
   geldig: ToggleSwitchOptions;
   zaaktype: GeneratedType<"RestZaaktypeFilterOptie"> | null;
@@ -26,7 +25,7 @@ export type ZaakafhandelParametersListParameters = {
 
 export const defaultListParameters = (
   sort: string,
-  order: SortDirection,
+  order: GeneratedType<"SorteerRichting"> | null,
 ): ZaakafhandelParametersListParameters => ({
   page: 0,
   sort,
@@ -76,7 +75,7 @@ export const toZaaktypeConfigurationListQuery = (
     listParameters.order && isSortColumn(listParameters.sort)
       ? sortFields[listParameters.sort]
       : null,
-  sortOrder: listParameters.order === "desc" ? "DESC" : "ASC",
+  sortOrder: listParameters.order ?? "ASC",
   isValide: toBoolean(listParameters.valide),
   isNuGeldig: toBoolean(listParameters.geldig),
   zaaktypeIdentificatie: listParameters.zaaktype?.identificatie ?? null,

@@ -6,7 +6,7 @@
 import { GeneratedType } from "../utils/generated-types";
 
 export type WerklijstZoekParameter =
-  `${GeneratedType<"Werklijst">}_ZOEKPARAMETERS`;
+  `${GeneratedType<"Werklijst">}_LIJSTPARAMETERS`;
 
 export class SessionStorageUtil {
   static getItem(key: string): unknown;

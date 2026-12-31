@@ -14,6 +14,7 @@ import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.zrc.model.generated.Zaak
 import nl.info.client.zgw.ztc.ZtcClientService
 import nl.info.zac.app.informatieobjecten.converter.RestInformatieobjectConverter
+import nl.info.zac.app.shared.toNullableEnumWithSameName
 import nl.info.zac.app.zaak.model.besluit.RestBesluit
 import nl.info.zac.app.zaak.model.besluit.RestBesluitCreateData
 import nl.info.zac.app.zaak.model.besluit.toRestBesluitType
@@ -39,7 +40,7 @@ class RestBesluitConverter @Inject constructor(
             toelichting = besluit.toelichting,
             ingangsdatum = besluit.ingangsdatum,
             vervaldatum = besluit.vervaldatum,
-            vervalreden = besluit.vervalreden,
+            vervalreden = besluit.vervalreden?.toNullableEnumWithSameName(),
             publicationDate = besluit.publicatiedatum,
             lastResponseDate = besluit.uiterlijkeReactiedatum,
             isIngetrokken = besluit.vervaldatum != null && (

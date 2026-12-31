@@ -11,7 +11,9 @@
     cdkDropList
     cdkDropListLockAxis="x"
     cdkDropListOrientation="horizontal"
-    [matSortDirection]="dataSource.zoekParameters.sorteerRichting || ''"
+    [matSortDirection]="
+      dataSource.zoekParameters.sorteerRichting | zacSortDirection
+    "
     [matSortActive]="dataSource.zoekParameters.sorteerVeld ?? ''"
     (cdkDropListDropped)="dataSource.drop($event)"
   >

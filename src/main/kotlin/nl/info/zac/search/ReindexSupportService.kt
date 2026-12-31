@@ -636,7 +636,7 @@ class ReindexSupportService @Inject constructor(
         val firstResult = pageNumber * TAKEN_MAX_RESULTS
         val tasks = flowableTaskService.listOpenTasks(
             taakSortering = TaakSortering.CREATIEDATUM,
-            sorteerRichting = SorteerRichting.DESCENDING,
+            sorteerRichting = SorteerRichting.DESC,
             firstResult = firstResult,
             maxResults = TAKEN_MAX_RESULTS
         )

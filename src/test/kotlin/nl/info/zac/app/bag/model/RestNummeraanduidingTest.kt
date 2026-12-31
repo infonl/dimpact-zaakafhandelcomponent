@@ -62,11 +62,11 @@ class RestNummeraanduidingTest : BehaviorSpec({
                 }
 
                 and("it should map the status") {
-                    result.status shouldBe StatusNaamgeving.NAAMGEVING_UITGEGEVEN
+                    result.status shouldBe RestNaamgevingStatus.NAAMGEVING_UITGEGEVEN
                 }
 
                 and("it should map the typeAdresseerbaarObject") {
-                    result.typeAdresseerbaarObject shouldBe TypeAdresseerbaarObject.VERBLIJFSOBJECT
+                    result.typeAdresseerbaarObject shouldBe RestAdresseerbaarObjectType.VERBLIJFSOBJECT
                 }
 
                 and("it should map geconstateerd as true when Indicatie is J") {
@@ -150,11 +150,11 @@ class RestNummeraanduidingTest : BehaviorSpec({
                 }
 
                 and("it should map the status from the string value") {
-                    result.status shouldBe StatusNaamgeving.NAAMGEVING_UITGEGEVEN
+                    result.status shouldBe RestNaamgevingStatus.NAAMGEVING_UITGEGEVEN
                 }
 
                 and("it should map the typeAdresseerbaarObject from the string value") {
-                    result.typeAdresseerbaarObject shouldBe TypeAdresseerbaarObject.LIGPLAATS
+                    result.typeAdresseerbaarObject shouldBe RestAdresseerbaarObjectType.LIGPLAATS
                 }
             }
         }
@@ -170,8 +170,8 @@ class RestNummeraanduidingTest : BehaviorSpec({
                 huisnummer = 7
                 huisletter = "C"
                 huisnummertoevoeging = "fakeToevoeging"
-                typeAdresseerbaarObject = TypeAdresseerbaarObject.VERBLIJFSOBJECT
-                status = StatusNaamgeving.NAAMGEVING_UITGEGEVEN
+                typeAdresseerbaarObject = RestAdresseerbaarObjectType.VERBLIJFSOBJECT
+                status = RestNaamgevingStatus.NAAMGEVING_UITGEGEVEN
             }
             val zaak = createZaak()
 

@@ -4,8 +4,6 @@
  */
 package nl.info.zac.app.zaak.model
 
-import nl.info.client.zgw.zrc.model.generated.GeometryTypeEnum
-
 enum class RestGeometryType {
     POINT,
     MULTI_POINT,
@@ -17,5 +15,3 @@ enum class RestGeometryType {
     FEATURE_COLLECTION,
     GEOMETRY_COLLECTION
 }
-
-fun GeometryTypeEnum.toRestGeometryType(): RestGeometryType = RestGeometryType.valueOf(this.name)

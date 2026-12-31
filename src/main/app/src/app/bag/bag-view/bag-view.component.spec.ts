@@ -120,11 +120,11 @@ describe(BAGViewComponent.name, () => {
       fromPartial<GeneratedType<"RestBagObject">>({
         bagObjectType: "ADRESSEERBAAR_OBJECT",
         identificatie: "0363010000721374",
-        omschrijving: "Verblijfsobject",
+        omschrijving: "VERBLIJFSOBJECT",
       }),
     );
 
-    expect(screen.queryByText("Verblijfsobject")).toBeNull();
+    expect(screen.queryByText("VERBLIJFSOBJECT")).toBeNull();
     expect(zaakSearchedFor()).toBe("0363010000721374");
   });
 
@@ -191,6 +191,26 @@ describe(BAGViewComponent.name, () => {
       expect(screen.queryByText("gebruiksdoel")).toBeNull();
       expect(screen.queryByText(/m2/)).toBeNull();
       expect(screen.queryByText(/undefined|null/)).toBeNull();
+    });
+
+    it("shows the oppervlakte and the gebruiksdoel of a verblijfsobject", async () => {
+      await setup(
+        fromPartial<GeneratedType<"RestBagAdres">>({
+          bagObjectType: "ADRES",
+          identificatie: "0568200000304496",
+          adresseerbaarObject: {
+            typeAdresseerbaarObject: "VERBLIJFSOBJECT",
+            identificatie: "0568010000012345",
+            vboOppervlakte: 116,
+            vboDoel: "woonfunctie",
+          },
+        }),
+      );
+
+      expect(screen.getAllByText("oppervlakte")[0]).toBeVisible();
+      expect(screen.getAllByText(/116/)[0]).toBeVisible();
+      expect(screen.getAllByText("gebruiksdoel")[0]).toBeVisible();
+      expect(screen.getAllByText("woonfunctie")[0]).toBeVisible();
     });
 
     it("does not show the empty fields of a nummeraanduiding", async () => {

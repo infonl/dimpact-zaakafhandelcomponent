@@ -26,7 +26,6 @@ import nl.info.client.bag.model.generated.OpenbareRuimteIOHalBasis
 import nl.info.client.bag.model.generated.OpenbareRuimteLinks
 import nl.info.client.bag.model.generated.PandIOHalBasis
 import nl.info.client.bag.model.generated.StatusPlaats
-import nl.info.client.bag.model.generated.TypeAdresseerbaarObject
 import nl.info.client.bag.model.generated.WoonplaatsLinks
 import nl.info.client.zgw.model.createZaak
 import nl.info.client.zgw.zrc.model.zaakobjecten.ObjectAdres
@@ -311,7 +310,7 @@ class RestBagAdresTest : BehaviorSpec({
                 }
 
                 and("the adresseerbaar object is set") {
-                    restBagAdres.adresseerbaarObject?.typeAdresseerbaarObject shouldBe TypeAdresseerbaarObject.LIGPLAATS
+                    restBagAdres.adresseerbaarObject?.typeAdresseerbaarObject shouldBe RestAdresseerbaarObjectType.LIGPLAATS
                 }
             }
         }

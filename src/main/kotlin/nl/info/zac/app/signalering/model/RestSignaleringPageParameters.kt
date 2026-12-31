@@ -7,8 +7,8 @@ package nl.info.zac.app.signalering.model
 import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.PositiveOrZero
 import nl.info.zac.app.shared.RestPageParameters
-import nl.info.zac.search.model.SorteerRichting
 import nl.info.zac.search.model.SorteerVeld
+import nl.info.zac.shared.model.SorteerRichting
 import nl.info.zac.util.NoArgConstructor
 
 @NoArgConstructor

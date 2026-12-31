@@ -93,9 +93,9 @@ class RestOpenbareRuimteTest : BehaviorSpec({
                         identificatie shouldBe "fakeIdentificatie"
                         naam shouldBe "fakeOpenbareRuimteNaam"
                         woonplaatsNaam shouldBe "fakeLigtIn"
-                        type shouldBe TypeOpenbareRuimte.WEG
+                        type shouldBe RestOpenbareRuimteType.WEG
                         typeWeergave shouldBe TypeOpenbareRuimte.WEG.toString()
-                        status shouldBe StatusNaamgeving.NAAMGEVING_UITGEGEVEN
+                        status shouldBe RestNaamgevingStatus.NAAMGEVING_UITGEGEVEN
                         isGeconstateerd shouldBe true
                         woonplaats?.naam shouldBe "fakeWoonplaatsNaam"
                     }

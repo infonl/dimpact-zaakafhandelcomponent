@@ -23,10 +23,12 @@ import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell
 import { injectLastSuccessfulSearch } from "../../shared/http/last-successful-search";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
+import { SortDirectionPipe } from "../../shared/pipes/sort-direction.pipe";
 import { DateRangeFilterComponent } from "../../shared/table-zoek-filters/date-range-filter/date-range-filter.component";
 import { FacetFilterComponent } from "../../shared/table-zoek-filters/facet-filter/facet-filter.component";
 import { TekstFilterComponent } from "../../shared/table-zoek-filters/tekst-filter/tekst-filter.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { toSorteerRichting } from "../../shared/utils/sort-direction";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import {
   getDefaultZoekParameters,
@@ -37,6 +39,7 @@ import { ZoekenService } from "../../zoeken/zoeken.service";
 @Component({
   selector: "zac-bag-zaken-tabel",
   imports: [
+    SortDirectionPipe,
     ZaakIdentificatieComponent,
     MatCardModule,
     MatTableModule,
@@ -143,7 +146,7 @@ export class BagZakenTabelComponent {
   protected sortChanged({ active, direction }: Sort) {
     this.searchFirstPage({
       sorteerVeld: active as GeneratedType<"SorteerVeld">,
-      sorteerRichting: direction,
+      sorteerRichting: toSorteerRichting(direction),
     });
   }
 
