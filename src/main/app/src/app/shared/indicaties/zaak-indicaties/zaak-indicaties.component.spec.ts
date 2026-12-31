@@ -80,6 +80,15 @@ describe(ZaakIndicatiesComponent.name, () => {
       expect(chip).toHaveClass("mat-mdc-chip-highlighted");
     });
 
+    it("shows OPSCHORTING without a toelichting when the zaak has no reden van opschorting", async () => {
+      await setup({
+        layout: IndicatiesLayout.COMPACT,
+        zaak: makeZaak({ indicaties: ["OPSCHORTING"] }),
+      });
+
+      expect(chipWithTooltip("indicatie.opschorting")).toBeInTheDocument();
+    });
+
     it("shows HEROPEND as a highlighted 'restart_alt' chip with the status toelichting", async () => {
       await setup({
         layout: IndicatiesLayout.COMPACT,

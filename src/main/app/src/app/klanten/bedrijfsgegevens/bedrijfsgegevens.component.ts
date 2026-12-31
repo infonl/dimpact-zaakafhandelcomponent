@@ -65,7 +65,7 @@ export class BedrijfsgegevensComponent {
     ),
   );
 
-  protected readonly profielOphalenMogelijk = computed(() => {
+  protected readonly canFetchProfiel = computed(() => {
     const data = this.bedrijfQuery.data();
     return !!data?.vestigingsnummer || !!data?.kvkNummer;
   });

@@ -121,7 +121,7 @@ function getToelichtingMapping(
       };
     default:
       throw new Error(
-        `Onbekend formulier: ${String(taak.formulierDefinitieId)}`,
+        `Unknown formulierDefinitie: ${String(taak.formulierDefinitieId)}`,
       );
   }
 }

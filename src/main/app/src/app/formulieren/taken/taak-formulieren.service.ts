@@ -53,7 +53,7 @@ export class TaakFormulierenService {
         return this.documentVerzendenPostTaskForm.requestForm(zaak);
       default:
         throw new Error(
-          `Onbekende formulierDefinitie for Angular form: ${String(formulierDefinitie)}`,
+          `Unknown formulierDefinitie for Angular form: ${String(formulierDefinitie)}`,
         );
     }
   }
@@ -78,7 +78,7 @@ export class TaakFormulierenService {
         return this.documentVerzendenPostTaskForm;
       default:
         throw new Error(
-          `${String(formulierDefinitieId)}: Onbekende formulierDefinitie for Angular`,
+          `${String(formulierDefinitieId)}: Unknown formulierDefinitie for Angular`,
         );
     }
   }

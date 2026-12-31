@@ -329,7 +329,7 @@ describe(ZaakActionDialogsService.name, () => {
             userEventListenerActie: undefined,
           }),
         ),
-      ).toThrow("Niet bestaande UserEventListenerActie");
+      ).toThrow("Unknown UserEventListenerActie");
     });
 
     it("switches to the besluit vastleggen panel when the dialog asks for it", () => {

@@ -72,7 +72,7 @@ describe("mapTaskdataToTaskInformation", () => {
     });
 
     expect(() => mapTaskdataToTaskInformation({}, taak)).toThrow(
-      "Onbekend formulier: UNKNOWN",
+      "Unknown formulierDefinitie: UNKNOWN",
     );
   });
 
@@ -84,7 +84,7 @@ describe("mapTaskdataToTaskInformation", () => {
       });
 
       expect(() => mapTaskdataToTaskInformation({}, taak)).toThrow(
-        `Onbekend formulier: ${String(formulierDefinitieId)}`,
+        `Unknown formulierDefinitie: ${String(formulierDefinitieId)}`,
       );
     },
   );

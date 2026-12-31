@@ -47,7 +47,7 @@ export class ZaakIndicatiesComponent extends IndicatiesComponent {
             new IndicatieItem(
               indicatie,
               "pause",
-              `${this.translateService.instant("reden")}: ${this.getRedenOpschorting()}`,
+              this.toRedenToelichting(this.getRedenOpschorting()),
             ).temporary(),
           );
           break;
@@ -78,19 +78,15 @@ export class ZaakIndicatiesComponent extends IndicatiesComponent {
             ).alternate(),
           );
           break;
-        case "VERLENGD": {
-          const redenVerlenging = this.getRedenVerlenging();
+        case "VERLENGD":
           indicatieItems.push(
             new IndicatieItem(
               indicatie,
               "update",
-              redenVerlenging
-                ? `${this.translateService.instant("reden")}: ${redenVerlenging}`
-                : "",
+              this.toRedenToelichting(this.getRedenVerlenging()),
             ),
           );
           break;
-        }
         case "ONTVANGSTBEVESTIGING_NIET_VERSTUURD":
           indicatieItems.push(new IndicatieItem(indicatie, "unsubscribe"));
           break;
@@ -100,11 +96,13 @@ export class ZaakIndicatiesComponent extends IndicatiesComponent {
     return indicatieItems;
   }
 
+  private toRedenToelichting(reden: string | null | undefined) {
+    return reden ? `${this.translateService.instant("reden")}: ${reden}` : "";
+  }
+
   private getRedenOpschorting() {
     return (
-      this.zaakZoekObject()?.redenOpschorting ??
-      this.zaak()?.redenOpschorting ??
-      ""
+      this.zaakZoekObject()?.redenOpschorting ?? this.zaak()?.redenOpschorting
     );
   }
 
