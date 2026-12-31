@@ -19,7 +19,6 @@ import { sleep, testQueryClient } from "../../../../setupJest";
 import { BAGService } from "../../bag/bag.service";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { KlantenService } from "../../klanten/klanten.service";
-import { KlantGegevens } from "../../klanten/model/klanten/klant-gegevens";
 import { PlanItemsService } from "../../plan-items/plan-items.service";
 import { PolicyService } from "../../policy/policy.service";
 import { DialogWrite } from "../../shared/dialog/dialog-write";
@@ -39,6 +38,8 @@ const planItemsQuery = (planItems: GeneratedType<"RestPlanItem">[]) =>
   }) as ReturnType<PlanItemsService["listHumanTaskPlanItemsQuery"]>;
 
 describe(ZaakViewComponent.name, () => {
+  const user = userEvent.setup();
+
   const zaak = fromPartial<GeneratedType<"RestZaak">>({
     uuid: "1234",
     zaaktype: fromPartial<GeneratedType<"RestZaaktype">>({
@@ -58,16 +59,43 @@ describe(ZaakViewComponent.name, () => {
     }),
   });
 
+  const zaakWithKoppelRechten = {
+    ...zaak,
+    rechten: {
+      ...zaak.rechten,
+      canToevoegenInitiatorPersoon: true,
+      canVerwijderenInitiator: true,
+      canToevoegenBagObject: true,
+    },
+    zaaktype: {
+      ...zaak.zaaktype,
+      uuid: "fakeZaaktypeUuid",
+      zaakafhandelparameters: fromPartial<
+        GeneratedType<"RestZaaktypeConfiguration">
+      >({
+        betrokkeneKoppelingen: fromPartial<
+          GeneratedType<"RestBetrokkeneKoppelingen">
+        >({ isBrpKoppelenEnabled: true }),
+      }),
+    },
+  } satisfies GeneratedType<"RestZaak">;
+
+  const setBrpZoeken = (canZoeken: boolean) =>
+    testQueryClient.setQueryData(
+      TestBed.inject(PolicyService).readBrpRechten().queryKey,
+      fromPartial<GeneratedType<"RestBrpRechten">>({ canZoeken }),
+    );
+
   const renderZaak = async (
     zaakToShow: GeneratedType<"RestZaak">,
-    configureTestBed?: (testBed: TestBed) => void,
+    gekoppeldeBagObjecten: GeneratedType<"RestBagObjectGegevens">[] = [],
   ) => {
     const routeData = new BehaviorSubject({ zaak: zaakToShow });
     const openDialog = jest
       .fn()
       .mockReturnValue({ afterClosed: () => of(undefined) });
     const bagObjectenQuery = {
-      ...createQueryOptions([]),
+      ...createQueryOptions(gekoppeldeBagObjecten),
       queryKey: ["fakeBagObjectenQueryKey"],
     };
 
@@ -128,7 +156,23 @@ describe(ZaakViewComponent.name, () => {
           }) as ReturnType<KlantenService["readBedrijf"]>,
         );
 
-        configureTestBed?.(testBed);
+        setBrpZoeken(true);
+        testQueryClient.setQueryData(
+          klantenService.getPersonenParameters().queryKey,
+          [
+            {
+              bsn: "REQ",
+              geboortedatum: "NON",
+              gemeenteVanInschrijving: "NON",
+              geslachtsnaam: "NON",
+              huisnummer: "NON",
+              postcode: "NON",
+              straat: "NON",
+              voornamen: "NON",
+              voorvoegsel: "NON",
+            },
+          ],
+        );
       },
     });
 
@@ -136,7 +180,6 @@ describe(ZaakViewComponent.name, () => {
       fixture,
       component: fixture.componentInstance,
       sideActions: fixture.debugElement.injector.get(ZaakSideActionService),
-      bagObjectenQuery,
       openDialog,
       routeData,
     };
@@ -144,77 +187,90 @@ describe(ZaakViewComponent.name, () => {
 
   // Opening the zaak starts several unrelated requests; answering none of them
   // leaves only the request of the action under test.
-  const renderSettledZaak = async (zaakToShow: GeneratedType<"RestZaak">) => {
-    const view = await renderZaak(zaakToShow);
+  const renderSettledZaak = async (
+    ...parameters: Parameters<typeof renderZaak>
+  ) => {
+    const view = await renderZaak(...parameters);
     await sleep();
     TestBed.inject(HttpTestingController).match(() => true);
     return view;
   };
 
-  describe("allowPersoon", () => {
-    const zaakWithPersoonRechten = {
-      ...zaak,
-      rechten: {
-        ...zaak.rechten,
-        canToevoegenInitiatorPersoon: true,
-      },
-      zaaktype: {
-        ...zaak.zaaktype,
-        zaakafhandelparameters: fromPartial<
-          GeneratedType<"RestZaaktypeConfiguration">
-        >({
-          betrokkeneKoppelingen: fromPartial<
-            GeneratedType<"RestBetrokkeneKoppelingen">
-          >({ isBrpKoppelenEnabled: true }),
-        }),
-      },
-    } satisfies GeneratedType<"RestZaak">;
+  const requestTo = (url: string) =>
+    waitFor(() =>
+      TestBed.inject(HttpTestingController).expectOne((request) =>
+        request.url.endsWith(url),
+      ),
+    );
 
-    const setBrpZoeken = (canZoeken: boolean) =>
-      testQueryClient.setQueryData(
-        TestBed.inject(PolicyService).readBrpRechten().queryKey,
-        fromPartial<GeneratedType<"RestBrpRechten">>({ canZoeken }),
-      );
+  const clickButton = async (name: string) =>
+    user.click(await screen.findByRole("button", { name }));
 
-    const renderAllowedZaak = async () => {
-      const { component, routeData } = await renderZaak(
-        zaakWithPersoonRechten,
-        () => setBrpZoeken(true),
-      );
-      await waitFor(() => expect(component["allowPersoon"]()).toBe(true));
-      return { component, routeData };
+  const searchAndSelectPersoon = async (
+    persoon: GeneratedType<"RestPersoon">,
+  ) => {
+    await user.click(await screen.findByLabelText("Bsn"));
+    await user.paste("999990408");
+    await user.keyboard("{Enter}");
+    (await requestTo("/rest/klanten/personen")).flush({
+      resultaten: [persoon],
+      totaal: 1,
+    });
+    expect(
+      await screen.findByText(required(persoon.bsn, "bsn")),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "actie.selecteren" }));
+  };
+
+  describe("searching for a persoon in the initiator panel", () => {
+    const persoonTab = { name: "betrokkene.persoon" };
+
+    const openInitiatorPanel = async () => {
+      const { routeData } = await renderZaak(zaakWithKoppelRechten);
+      await clickButton("actie.initiator.wijzigen");
+      expect(await screen.findByRole("tab", persoonTab)).toBeInTheDocument();
+      return { routeData };
     };
 
-    it("should return true when toevoegenInitiatorPersoon, brpKoppelen and brpZoeken are all true", async () => {
-      const { component } = await renderAllowedZaak();
+    const expectNoPersoonTab = async () => {
+      await waitFor(() =>
+        expect(screen.queryByRole("tab", persoonTab)).not.toBeInTheDocument(),
+      );
+      expect(
+        screen.getByRole("heading", { name: "actie.initiator.koppelen" }),
+      ).toBeInTheDocument();
+    };
 
-      expect(component["allowPersoon"]()).toBe(true);
+    it("is offered when toevoegenInitiatorPersoon, brpKoppelen and brpZoeken are all true", async () => {
+      await openInitiatorPanel();
+
+      expect(screen.getByRole("tab", persoonTab)).toBeInTheDocument();
     });
 
-    it("should return false when toevoegenInitiatorPersoon is false", async () => {
-      const { component, routeData } = await renderAllowedZaak();
+    it("is not offered when toevoegenInitiatorPersoon is false", async () => {
+      const { routeData } = await openInitiatorPanel();
 
       routeData.next({
         zaak: {
-          ...zaakWithPersoonRechten,
+          ...zaakWithKoppelRechten,
           rechten: {
-            ...zaakWithPersoonRechten.rechten,
+            ...zaakWithKoppelRechten.rechten,
             canToevoegenInitiatorPersoon: false,
           },
         },
       });
 
-      await waitFor(() => expect(component["allowPersoon"]()).toBe(false));
+      await expectNoPersoonTab();
     });
 
-    it("should return false when brpKoppelen is false", async () => {
-      const { component, routeData } = await renderAllowedZaak();
+    it("is not offered when brpKoppelen is false", async () => {
+      const { routeData } = await openInitiatorPanel();
 
       routeData.next({
         zaak: {
-          ...zaakWithPersoonRechten,
+          ...zaakWithKoppelRechten,
           zaaktype: {
-            ...zaakWithPersoonRechten.zaaktype,
+            ...zaakWithKoppelRechten.zaaktype,
             zaakafhandelparameters: fromPartial<
               GeneratedType<"RestZaaktypeConfiguration">
             >({
@@ -226,15 +282,15 @@ describe(ZaakViewComponent.name, () => {
         },
       });
 
-      await waitFor(() => expect(component["allowPersoon"]()).toBe(false));
+      await expectNoPersoonTab();
     });
 
-    it("should return false when brpZoeken is false", async () => {
-      const { component } = await renderAllowedZaak();
+    it("is not offered when brpZoeken is false", async () => {
+      await openInitiatorPanel();
 
       setBrpZoeken(false);
 
-      await waitFor(() => expect(component["allowPersoon"]()).toBe(false));
+      await expectNoPersoonTab();
     });
   });
 
@@ -257,9 +313,7 @@ describe(ZaakViewComponent.name, () => {
           canVerwijderenInitiator: true,
         },
       });
-      await userEvent
-        .setup()
-        .click(await screen.findByRole("button", { name }));
+      await clickButton(name);
       return view;
     };
 
@@ -290,27 +344,27 @@ describe(ZaakViewComponent.name, () => {
     };
 
     const flushServerError = async (url: string) => {
-      const request = await waitFor(() =>
-        TestBed.inject(HttpTestingController).expectOne(({ url: requestUrl }) =>
-          requestUrl.endsWith(url),
-        ),
-      );
+      const request = await requestTo(url);
       request.flush(null, { status: 500, statusText: "Server Error" });
     };
 
     const renderWithErrorHandler = async () => {
-      const { component, openDialog } = await renderSettledZaak(zaak);
+      const { openDialog } = await renderSettledZaak(zaakWithKoppelRechten, [
+        fromPartial<GeneratedType<"RestBagObjectGegevens">>({
+          uuid: "fake-bag-object-uuid",
+          zaakobject: { omschrijving: "fake bag object" },
+        }),
+      ]);
       const foutAfhandelen = jest
         .spyOn(TestBed.inject(FoutAfhandelingService), "foutAfhandelen")
         .mockReturnValue(of());
-      return { component, openDialog, foutAfhandelen };
+      return { openDialog, foutAfhandelen };
     };
 
     it("reports a failing initiator ontkoppelen through the error handler", async () => {
-      const { component, openDialog, foutAfhandelen } =
-        await renderWithErrorHandler();
+      const { openDialog, foutAfhandelen } = await renderWithErrorHandler();
 
-      component["deleteInitiator"]();
+      await clickButton("actie.ontkoppelen");
       confirmWithReden(openDialog);
 
       await flushServerError(`/rest/zaken/${zaak.uuid}/initiator`);
@@ -319,15 +373,12 @@ describe(ZaakViewComponent.name, () => {
     });
 
     it("reports a failing BAG-object ontkoppelen through the error handler", async () => {
-      const { component, openDialog, foutAfhandelen } =
-        await renderWithErrorHandler();
+      const { openDialog, foutAfhandelen } = await renderWithErrorHandler();
 
-      component["bagObjectVerwijderen"](
-        fromPartial<GeneratedType<"RestBagObjectGegevens">>({
-          uuid: "fake-bag-object-uuid",
-          zaakobject: { omschrijving: "fake bag object" },
-        }),
+      await user.click(
+        await screen.findByRole("tab", { name: /bag-objecten/ }),
       );
+      await clickButton("actie.bag-object.ontkoppelen");
       confirmWithReden(openDialog);
 
       await flushServerError("/rest/bag");
@@ -345,12 +396,12 @@ describe(ZaakViewComponent.name, () => {
     });
 
     const zaakZonderInitiator = fromPartial<GeneratedType<"RestZaak">>({
-      ...zaak,
+      ...zaakWithKoppelRechten,
       initiatorIdentificatie: undefined,
     });
 
     it("asks for a reason before replacing an initiator the zaak already has", async () => {
-      const { component } = await renderZaak(zaak);
+      await renderZaak(zaakWithKoppelRechten);
       const zaakDialogService = TestBed.inject(ZaakDialogService);
       const openWijzigInitiator = jest
         .spyOn(zaakDialogService, "openWijzigInitiator")
@@ -364,7 +415,8 @@ describe(ZaakViewComponent.name, () => {
         "updateInitiator",
       );
 
-      component["initiatorGeselecteerd"](initiator);
+      await clickButton("actie.initiator.wijzigen");
+      await searchAndSelectPersoon(initiator);
 
       expect(openWijzigInitiator).toHaveBeenCalledWith(
         "fakeInitiatorNaam",
@@ -374,7 +426,7 @@ describe(ZaakViewComponent.name, () => {
     });
 
     it("couples the initiator straight away when the zaak has none yet", async () => {
-      const { component } = await renderSettledZaak(zaakZonderInitiator);
+      await renderSettledZaak(zaakZonderInitiator);
       const updatedZaak = fromPartial<GeneratedType<"RestZaak">>({
         ...zaakZonderInitiator,
         initiatorIdentificatie: fromPartial<
@@ -386,12 +438,9 @@ describe(ZaakViewComponent.name, () => {
         "openSnackbar",
       );
 
-      component["initiatorGeselecteerd"](initiator);
-      const request = await waitFor(() =>
-        TestBed.inject(HttpTestingController).expectOne((httpRequest) =>
-          httpRequest.url.endsWith("/rest/zaken/initiator"),
-        ),
-      );
+      await clickButton("actie.initiator.koppelen");
+      await searchAndSelectPersoon(initiator);
+      const request = await requestTo("/rest/zaken/initiator");
       request.flush(updatedZaak);
 
       await waitFor(() => expect(openSnackbar).toHaveBeenCalled());
@@ -404,7 +453,7 @@ describe(ZaakViewComponent.name, () => {
     });
 
     it("forgets the active panel when the ontkoppelen dialog closes, leaving the zaak to the mutation", async () => {
-      const { component, sideActions } = await renderZaak(zaak);
+      const { sideActions } = await renderZaak(zaakWithKoppelRechten);
       const zaakDialogService = TestBed.inject(ZaakDialogService);
       jest.spyOn(zaakDialogService, "openOntkoppelInitiator").mockReturnValue(
         fromPartial<MatDialogRef<RedenDialogFormComponent>>({
@@ -413,7 +462,9 @@ describe(ZaakViewComponent.name, () => {
       );
       const readZaak = jest.spyOn(TestBed.inject(ZakenService), "readZaak");
 
-      component["deleteInitiator"]();
+      await clickButton("actie.initiator.wijzigen");
+      expect(sideActions.activeAction()).toBe("actie.initiator.koppelen");
+      await clickButton("actie.ontkoppelen");
 
       expect(readZaak).not.toHaveBeenCalled();
       expect(sideActions.activeAction()).toBeNull();
@@ -422,7 +473,7 @@ describe(ZaakViewComponent.name, () => {
 
   describe("koppelen van een betrokkene en een BAG-object", () => {
     it("closes the sidenav and reports the roltype when a betrokkene is coupled", async () => {
-      const { component } = await renderSettledZaak(zaak);
+      const { component } = await renderSettledZaak(zaakWithKoppelRechten);
       const openSnackbar = jest.spyOn(
         TestBed.inject(UtilService),
         "openSnackbar",
@@ -431,7 +482,22 @@ describe(ZaakViewComponent.name, () => {
         .spyOn(component.actionsSidenav(), "close")
         .mockResolvedValue("close");
 
-      const klantGegevens = new KlantGegevens(
+      await clickButton("actie.betrokkene.koppelen");
+      (
+        await requestTo("/rest/klanten/roltype/fakeZaaktypeUuid/betrokkene")
+      ).flush([
+        fromPartial<GeneratedType<"RestRoltype">>({
+          uuid: "fakeRoltypeUuid",
+          naam: "fakeRoltypeNaam",
+        }),
+      ]);
+      await user.click(await screen.findByLabelText("Betrokkene-roltype"));
+      await user.click(
+        await screen.findByRole("option", { name: "fakeRoltypeNaam" }),
+      );
+      await user.click(screen.getByLabelText("Toelichting"));
+      await user.paste("fakeToelichting");
+      await searchAndSelectPersoon(
         fromPartial<GeneratedType<"RestPersoon">>({
           naam: "fakeKlantNaam",
           identificatieType: "BSN",
@@ -439,17 +505,7 @@ describe(ZaakViewComponent.name, () => {
           temporaryPersonId: "fakeKlantTemporaryPersonId",
         }),
       );
-      klantGegevens.betrokkeneRoltype = fromPartial<
-        GeneratedType<"RestRoltype">
-      >({ uuid: "fakeRoltypeUuid", naam: "fakeRoltypeNaam" });
-      klantGegevens.betrokkeneToelichting = "fakeToelichting";
-
-      component["betrokkeneGeselecteerd"](klantGegevens);
-      const request = await waitFor(() =>
-        TestBed.inject(HttpTestingController).expectOne((httpRequest) =>
-          httpRequest.url.endsWith("/rest/zaken/betrokkene"),
-        ),
-      );
+      const request = await requestTo("/rest/zaken/betrokkene");
       request.flush(zaak);
 
       await waitFor(() => expect(openSnackbar).toHaveBeenCalled());
@@ -467,22 +523,30 @@ describe(ZaakViewComponent.name, () => {
     });
 
     it("couples an adres to the zaak", async () => {
-      const { component, bagObjectenQuery } = await renderSettledZaak(zaak);
+      await renderSettledZaak(zaakWithKoppelRechten);
       const bagObject = fromPartial<GeneratedType<"RestBagObject">>({
+        identificatie: "fakeBagObjectIdentificatie",
+        bagObjectType: "WOONPLAATS",
         omschrijving: "fakeBagObjectOmschrijving",
       });
       const openSnackbar = jest.spyOn(
         TestBed.inject(UtilService),
         "openSnackbar",
       );
-      bagObjectenQuery.queryFn.mockClear();
 
-      component["adresGeselecteerd"](bagObject);
-      const request = await waitFor(() =>
-        TestBed.inject(HttpTestingController).expectOne((httpRequest) =>
-          httpRequest.url.endsWith("/rest/bag"),
-        ),
-      );
+      await clickButton("actie.bag-object.koppelen");
+      await user.click(await screen.findByLabelText("bag-objecten"));
+      await user.paste("fakeTrefwoord");
+      await user.keyboard("{Enter}");
+      (await requestTo("/rest/bag/adres")).flush({
+        resultaten: [bagObject],
+        totaal: 1,
+      });
+      expect(
+        await screen.findByText("fakeBagObjectIdentificatie"),
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "actie.koppelen" }));
+      const request = await requestTo("/rest/bag");
       request.flush(null);
 
       await waitFor(() => expect(openSnackbar).toHaveBeenCalled());

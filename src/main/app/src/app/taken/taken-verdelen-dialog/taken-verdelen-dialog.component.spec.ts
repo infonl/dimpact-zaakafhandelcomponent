@@ -38,7 +38,7 @@ const renderDialog = async (
   groups: GeneratedType<"RestGroup">[] = [mockGroup],
 ) => {
   const dialogRef = { close: jest.fn(), disableClose: false };
-  const { fixture } = await render(TakenVerdelenDialogComponent, {
+  await render(TakenVerdelenDialogComponent, {
     providers: [
       provideTranslateService(),
       {
@@ -51,7 +51,7 @@ const renderDialog = async (
   if (taken.length > 0) {
     (await expectRequest("/rest/identity/behandelaar-groups")).flush(groups);
   }
-  return { fixture, dialogRef, user: userEvent.setup() };
+  return { dialogRef, user: userEvent.setup() };
 };
 
 const groepField = () => screen.getByRole("combobox", { name: /groep/i });
@@ -126,7 +126,7 @@ describe(TakenVerdelenDialogComponent.name, () => {
     });
 
     it("should keep the picked medewerker when the users of the groep are read again", async () => {
-      const { fixture, user } = await renderDialog(taken);
+      const { user } = await renderDialog(taken);
       await fillInForm(user);
       const usersAfterReconnect = [
         mockUser,
@@ -135,16 +135,16 @@ describe(TakenVerdelenDialogComponent.name, () => {
 
       reconnectWebsocket();
       await respondWithUsers(usersAfterReconnect);
-      await waitFor(() =>
-        expect(fixture.componentInstance["users"]()).toEqual(
-          usersAfterReconnect,
-        ),
-      );
+      await user.click(medewerkerField());
+      expect(
+        await screen.findByRole("option", { name: "Other User" }),
+      ).toBeInTheDocument();
+      await user.keyboard("{Escape}");
 
       expect(medewerkerField()).toHaveValue("Test User");
-      expect(
-        fixture.componentInstance["form"].controls.medewerker.value,
-      ).toEqual(mockUser);
+      await user.click(verdelenButton());
+      const { request } = await expectRequest("/rest/taken/lijst/verdelen");
+      expect(request.body.behandelaarGebruikersnaam).toBe(mockUser.username);
     });
 
     it("should show plural title with task count", async () => {
@@ -222,14 +222,6 @@ describe(TakenVerdelenDialogComponent.name, () => {
   });
 
   describe("when no authorised groups are found", () => {
-    it("noAuthorisedGroups signal is true", async () => {
-      const { fixture } = await renderDialog([makeTaak("1")], []);
-
-      await waitFor(() =>
-        expect(fixture.componentInstance["noAuthorisedGroups"]()).toBe(true),
-      );
-    });
-
     it("shows no authorised groups message", async () => {
       await renderDialog([makeTaak("1")], []);
 

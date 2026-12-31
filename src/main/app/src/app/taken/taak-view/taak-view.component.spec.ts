@@ -5,7 +5,8 @@
  */
 
 import { HttpTestingController } from "@angular/common/http/testing";
-import { TestBed } from "@angular/core/testing";
+import { Component, input, output } from "@angular/core";
+import { DeferBlockBehavior, TestBed } from "@angular/core/testing";
 import { FormControl, FormGroup } from "@angular/forms";
 import { ActivatedRoute } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
@@ -16,16 +17,90 @@ import { BehaviorSubject, EMPTY } from "rxjs";
 import { fromPartial, receiveScreenEvent, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { now, toApiDateTime } from "../../date-time";
-import { FormioCustomEvent } from "../../formulieren/formio-wrapper/formio-wrapper.component";
+import {
+  FormioCustomEvent,
+  FormioSubmitEvent,
+  FormioWrapperComponent,
+} from "../../formulieren/formio-wrapper/formio-wrapper.component";
 import { TaakFormulierenService } from "../../formulieren/taken/taak-formulieren.service";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
+import { InformatieObjectAddComponent } from "../../informatie-objecten/informatie-object-add/informatie-object-add.component";
 import { FormField } from "../../shared/form/composed-form/form-field.types";
 import { StaleTimes } from "../../shared/http/zac-query-client";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { FormioSetupService } from "./formio/formio-setup-service";
 import { TaakViewComponent } from "./taak-view.component";
 
+@Component({
+  selector: "zac-formio-wrapper",
+  standalone: true,
+  template: `
+    <p>submit failed: {{ submitFailed() }}</p>
+    <button type="button" (click)="submit('draft')">fakeOpslaan</button>
+    <button type="button" (click)="submit('submitted')">fakeIndienen</button>
+    <button type="button" (click)="create(chosenTemplate)">
+      fakeDocumentMaken
+    </button>
+    <button type="button" (click)="create({})">
+      fakeDocumentMakenZonderSjabloon
+    </button>
+  `,
+})
+class FormioWrapperStubComponent {
+  readonly form = input<unknown>();
+  readonly zaak = input<unknown>();
+  readonly taak = input<unknown>();
+  readonly readOnly = input<boolean>();
+  readonly submitPending = input<boolean>();
+  readonly submitFailed = input<boolean>();
+  readonly formSubmit = output<FormioSubmitEvent>();
+  readonly createDocument = output<FormioCustomEvent>();
+
+  protected readonly chosenTemplate = {
+    AM_SmartDocuments_Group: "fakeGroupId",
+    AM_SmartDocuments_Template: "fakeTemplateId",
+  };
+
+  protected submit(state: string) {
+    this.formSubmit.emit({
+      data: { vraag: "antwoord", submit: "true", save: "true" },
+      state,
+    });
+  }
+
+  protected create(data: Record<string, string>) {
+    this.createDocument.emit({
+      type: "createDocument",
+      component: { key: "AM_SmartDocuments_Create" },
+      data,
+    });
+  }
+}
+
+const addedDocument = fromPartial<
+  GeneratedType<"RestEnkelvoudigInformatieobject">
+>({ uuid: "fakeDocumentUuid", titel: "fakeDocument" });
+
+@Component({
+  selector: "zac-informatie-object-add",
+  standalone: true,
+  template: `
+    <button type="button" (click)="document.emit(addedDocument)">
+      fakeDocumentToevoegen
+    </button>
+  `,
+})
+class InformatieObjectAddStubComponent {
+  readonly sideNav = input<unknown>();
+  readonly zaakUuid = input<string>();
+  readonly taakId = input<string | null>();
+  readonly document =
+    output<GeneratedType<"RestEnkelvoudigInformatieobject">>();
+  protected readonly addedDocument = addedDocument;
+}
+
 describe(TaakViewComponent.name, () => {
+  const user = userEvent.setup();
+
   const taak: GeneratedType<"RestTask"> = {
     id: "test-id",
     zaakUuid: "test-zaakUuid",
@@ -52,6 +127,11 @@ describe(TaakViewComponent.name, () => {
     toekenningsdatumTijd: toApiDateTime(now()),
     zaaktypeOmschrijving: "test-zaaktypeOmschrijving",
     zaakIdentificatie: "test-zaakIdentificatie",
+  };
+
+  const formioTaak: GeneratedType<"RestTask"> = {
+    ...taak,
+    formulierDefinitieId: undefined,
   };
 
   const zaak = fromPartial<GeneratedType<"RestZaak">>({
@@ -98,9 +178,17 @@ describe(TaakViewComponent.name, () => {
   } = {}) {
     const routeData = new BehaviorSubject({ taak: routedTaak });
     const { fixture } = await render(TaakViewComponent, {
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
       providers: [
         provideTranslateService(),
         { provide: ActivatedRoute, useValue: { data: routeData } },
+      ],
+      importOverrides: [
+        { replace: FormioWrapperComponent, with: FormioWrapperStubComponent },
+        {
+          replace: InformatieObjectAddComponent,
+          with: InformatieObjectAddStubComponent,
+        },
       ],
       configureTestBed: (testBed) => {
         const taakFormulierenService = testBed.inject(TaakFormulierenService);
@@ -122,7 +210,10 @@ describe(TaakViewComponent.name, () => {
   }
 
   /** The view reads the zaak of the taak first, and only then the reads that depend on it. */
-  async function answerReads(answer: GeneratedType<"RestZaak"> = zaak) {
+  async function answerReads(
+    answer: GeneratedType<"RestZaak"> = zaak,
+    attachments: GeneratedType<"RestEnkelvoudigInformatieobject">[] = [],
+  ) {
     const httpTestingController = TestBed.inject(HttpTestingController);
     await sleep();
     httpTestingController
@@ -141,9 +232,16 @@ describe(TaakViewComponent.name, () => {
       );
     httpTestingController
       .match("/rest/informatieobjecten/informatieobjectenList")
-      .forEach((request) => request.flush([]));
+      .forEach((request) =>
+        request.flush(
+          request.request.body.informatieobjectUUIDs ? attachments : [],
+        ),
+      );
     await sleep();
   }
+
+  const clickButton = async (name: string | RegExp) =>
+    user.click(await screen.findByRole("button", { name }));
 
   describe(TaakViewComponent.prototype.documentCreated.name, () => {
     it("reloads the historie when a document is added to the zaak, also when SmartDocuments adds it later", async () => {
@@ -234,7 +332,6 @@ describe(TaakViewComponent.name, () => {
   });
 
   describe("a taak that changes elsewhere while its form is open", () => {
-    const user = userEvent.setup();
     const answerAttachmentReadsOfRebuiltForm = answerReads;
     const changeElsewhere = async (changed: GeneratedType<"RestTask">) => {
       void receiveScreenEvent("TAAK", required(taak.id, "id"));
@@ -408,83 +505,68 @@ describe(TaakViewComponent.name, () => {
     );
   });
 
-  describe(TaakViewComponent.prototype.onDocumentCreate.name, () => {
-    const event: FormioCustomEvent = {
-      type: "click",
-      component: { key: "AM_SmartDocuments_Create" },
-      data: {
-        AM_SmartDocuments_Group: "group-id",
-        AM_SmartDocuments_Template: "template-id",
-      },
-    };
-
-    async function renderWithTemplate({
-      groupId,
-      templateId,
-    }: { groupId?: string; templateId?: string } = {}) {
-      const { component } = await renderTaakView();
-      const formioSetupService = TestBed.inject(FormioSetupService);
-      jest
-        .spyOn(formioSetupService, "extractSmartDocumentsGroupId")
-        .mockReturnValue(groupId);
-      jest
-        .spyOn(formioSetupService, "extractSmartDocumentsTemplateId")
-        .mockReturnValue(templateId);
-      const openSpy = jest.spyOn(component.actionsSidenav(), "open");
-      return { component, openSpy };
+  describe("creating a document from a Form.io form", () => {
+    async function openFormioTaak() {
+      const { component } = await renderTaakView({ routedTaak: formioTaak });
+      await answerReads();
+      return { openSpy: jest.spyOn(component.actionsSidenav(), "open") };
     }
 
-    it("should set smartDocumentsGroupId from extractSmartDocumentsGroupId", async () => {
-      const { component } = await renderWithTemplate({
-        groupId: "group-id",
-        templateId: "template-id",
-      });
+    it("opens the panel with the template group and the template that the user chose in the form", async () => {
+      const { openSpy } = await openFormioTaak();
 
-      component.onDocumentCreate(event);
+      await clickButton("fakeDocumentMaken");
+      (
+        await requestTo(
+          "/rest/zaakafhandelparameters/test-zaaktype-uuid/smartdocuments-templates-mapping",
+        )
+      ).flush([
+        fromPartial<GeneratedType<"RestMappedSmartDocumentsTemplateGroup">>({
+          id: "fakeGroupId",
+          name: "fakeGroup",
+          templates: [
+            { id: "fakeOtherTemplateId", name: "fakeOtherTemplate" },
+            { id: "fakeTemplateId", name: "fakeTemplate" },
+          ],
+        }),
+      ]);
 
-      expect(component["smartDocumentsGroupId"]()).toBe("group-id");
+      expect(openSpy).toHaveBeenCalled();
+      expect(
+        await screen.findByRole("heading", { name: "actie.document.maken" }),
+      ).toBeInTheDocument();
+      await waitFor(() =>
+        expect(
+          screen.getByRole("combobox", { name: "sjabloon-groep" }),
+        ).toHaveValue("fakeGroup"),
+      );
+      expect(screen.getByRole("combobox", { name: "sjabloon" })).toHaveValue(
+        "fakeTemplate",
+      );
     });
 
-    it("should set smartDocumentsTemplateId from extractSmartDocumentsTemplateId", async () => {
-      const { component } = await renderWithTemplate({
-        groupId: "group-id",
-        templateId: "template-id",
-      });
+    it("does not open the panel when the user chose no template", async () => {
+      const { openSpy } = await openFormioTaak();
 
-      component.onDocumentCreate(event);
-
-      expect(component["smartDocumentsTemplateId"]()).toBe("template-id");
-    });
-
-    it("should not open the sidenav when no template is selected", async () => {
-      const { component, openSpy } = await renderWithTemplate();
-
-      component.onDocumentCreate(event);
+      await clickButton("fakeDocumentMakenZonderSjabloon");
 
       expect(openSpy).not.toHaveBeenCalled();
-    });
-
-    it("should open the sidenav with 'actie.document.maken' when a template is selected", async () => {
-      const { component, openSpy } = await renderWithTemplate({
-        groupId: "group-id",
-        templateId: "template-id",
-      });
-
-      component.onDocumentCreate(event);
-
-      expect(component["activeSideAction"]()).toBe("actie.document.maken");
-      expect(openSpy).toHaveBeenCalled();
+      expect(
+        screen.queryByRole("heading", { name: "actie.document.maken" }),
+      ).not.toBeInTheDocument();
     });
   });
 
-  describe(TaakViewComponent.prototype.editTaak.name, () => {
-    it("should open the actions sidenav with 'actie.taak.wijzigen'", async () => {
+  describe("editing the taak", () => {
+    it("opens the panel to change the taak when the user clicks the edit button", async () => {
       const { component } = await renderTaakView();
       const openSpy = jest.spyOn(component.actionsSidenav(), "open");
 
-      component.editTaak();
+      await clickButton("actie.bewerken");
 
-      expect(component["activeSideAction"]()).toBe("actie.taak.wijzigen");
+      expect(
+        await screen.findByRole("heading", { name: "actie.taak.wijzigen" }),
+      ).toBeInTheDocument();
       expect(openSpy).toHaveBeenCalled();
     });
   });
@@ -522,45 +604,51 @@ describe(TaakViewComponent.name, () => {
     });
   });
 
-  describe(TaakViewComponent.prototype.onFormioFormSubmit.name, () => {
-    it("should report a failure when saving fails", async () => {
-      const { component } = await renderTaakView();
+  describe("submitting a Form.io form", () => {
+    async function openFormioTaak() {
+      await renderTaakView({ routedTaak: { ...formioTaak, taakdata: {} } });
+      await answerReads();
+      expect(await screen.findByText("submit failed: false")).toBeVisible();
+    }
 
-      component.onFormioFormSubmit({ data: {}, state: "draft" });
+    async function failToSave() {
+      jest
+        .spyOn(TestBed.inject(FoutAfhandelingService), "foutAfhandelen")
+        .mockReturnValue(EMPTY);
+      await clickButton("fakeOpslaan");
       (await requestTo("/rest/taken/taakdata")).flush("fakeServerError", {
         status: 500,
         statusText: "Internal Server Error",
       });
+      expect(await screen.findByText("submit failed: true")).toBeVisible();
+    }
 
-      await waitFor(() => expect(component["hasFailed"]()).toBe(true));
+    it("tells the form that saving failed", async () => {
+      await openFormioTaak();
+
+      await failToSave();
+
+      expect(screen.getByText("submit failed: true")).toBeVisible();
     });
 
-    it("should not report a failure when a successful complete follows a failed save", async () => {
-      const onTaskCompleted = jest.fn().mockReturnValue([]);
-      const { component } = await renderTaakView({ onTaskCompleted });
-      component.onFormioFormSubmit({ data: {}, state: "draft" });
-      (await requestTo("/rest/taken/taakdata")).flush("fakeServerError", {
-        status: 500,
-        statusText: "Internal Server Error",
+    it("no longer tells the form about the failed save when completing the taak succeeds after it", async () => {
+      await openFormioTaak();
+      await failToSave();
+
+      await clickButton("fakeIndienen");
+      (await requestTo("/rest/taken/complete")).flush({
+        ...formioTaak,
+        status: "AFGEROND",
       });
-      await waitFor(() => expect(component["hasFailed"]()).toBe(true));
 
-      component.onFormioFormSubmit({ data: {}, state: "submitted" });
-      (await requestTo("/rest/taken/complete")).flush(taak);
-      await waitFor(() => expect(onTaskCompleted).toHaveBeenCalled());
-
-      expect(component["hasFailed"]()).toBe(false);
+      expect(await screen.findByText("taak.status.afgerond")).toBeVisible();
+      expect(screen.getByText("submit failed: false")).toBeVisible();
     });
 
     it("saves the Form.io values as taakdata, without the submit and save buttons", async () => {
-      const { component } = await renderTaakView({
-        routedTaak: { ...taak, taakdata: {} },
-      });
+      await openFormioTaak();
 
-      component.onFormioFormSubmit({
-        data: { vraag: "antwoord", submit: "true", save: "true" },
-        state: "draft",
-      });
+      await clickButton("fakeOpslaan");
 
       const { request } = await requestTo("/rest/taken/taakdata");
       expect(request.body.taakdata).toEqual({ vraag: "antwoord" });
@@ -619,65 +707,85 @@ describe(TaakViewComponent.name, () => {
     });
 
     it("shows the form fields that the form of the completed taak returns", async () => {
-      const completedFields: FormField[] = [
-        { type: "documents", key: "ondertekenen", options: [] },
-      ];
-      const { component } = await renderTaakView({
-        onTaskCompleted: jest.fn().mockResolvedValue(completedFields),
+      await renderTaakView({
+        formFields: [],
+        onTaskCompleted: jest
+          .fn()
+          .mockResolvedValue([
+            { type: "textarea", key: "toelichting", label: "fakeAfgerond" },
+          ] satisfies FormField[]),
       });
+      await answerReads();
 
-      component.onHardCodedFormSubmit(formGroup());
+      await clickButton("actie.opslaan.afronden");
       (await requestTo("/rest/taken/complete")).flush({
         ...taak,
         status: "AFGEROND",
       });
 
-      await waitFor(() =>
-        expect(component["formFields"]()).toEqual(completedFields),
-      );
+      expect(
+        await screen.findByRole("textbox", { name: "FakeAfgerond" }),
+      ).toBeInTheDocument();
+      expect(screen.getAllByRole("textbox")).toHaveLength(1);
     });
   });
 
-  describe(TaakViewComponent.prototype.updateTaakdocumenten.name, () => {
-    const document = fromPartial<
-      GeneratedType<"RestEnkelvoudigInformatieobject">
-    >({ uuid: "fakeDocumentUuid", titel: "fakeDocument" });
+  describe("adding a document to the taak", () => {
+    const addDocument = async () => {
+      await clickButton(/actie\.document\.toevoegen/);
+      await clickButton("fakeDocumentToevoegen");
+    };
 
     it("links a new document to the taak and checks it as an attachment", async () => {
-      const { component } = await renderTaakView({
-        routedTaak: { ...taak, taakdocumenten: [] },
+      await renderTaakView({
+        routedTaak: { ...taak, taakdocumenten: ["fakeExistingUuid"] },
+        formFields: [],
       });
-      const existingAttachment = fromPartial<
-        GeneratedType<"RestEnkelvoudigInformatieobject">
-      >({ uuid: "fakeExistingUuid" });
-      component["form"].addControl(
-        "bijlagen",
-        new FormControl([existingAttachment]),
-      );
-      component["formFields"].set([
-        fromPartial({ type: "documents", key: "bijlagen", options: [] }),
+      await answerReads(zaak, [
+        fromPartial<GeneratedType<"RestEnkelvoudigInformatieobject">>({
+          uuid: "fakeExistingUuid",
+          titel: "fakeExistingDocument",
+        }),
       ]);
+      expect(
+        await screen.findByRole("row", { name: /fakeExistingDocument/ }),
+      ).toBeInTheDocument();
 
-      component.updateTaakdocumenten(document);
+      await addDocument();
 
-      expect(component["taak"]()?.taakdocumenten).toContain("fakeDocumentUuid");
-      expect(component["form"].get("bijlagen")?.value).toEqual([
-        existingAttachment,
-        document,
+      expect(
+        await screen.findByRole("row", { name: /fakeDocument/ }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("row", { name: /fakeExistingDocument/ }),
+      ).toBeInTheDocument();
+
+      await clickButton("actie.opslaan");
+
+      const { request } = await requestTo("/rest/taken/taakdata");
+      expect(request.body.taakdocumenten).toEqual([
+        "fakeExistingUuid",
+        "fakeDocumentUuid",
       ]);
-      expect(component["formFields"]()[0]).toEqual(
-        expect.objectContaining({ options: [existingAttachment, document] }),
+      expect(request.body.taakinformatie.bijlagen).toBe(
+        "fakeExistingDocument;fakeDocument",
       );
     });
 
     it("only links the document to the taak when its form has no attachments", async () => {
-      const { component } = await renderTaakView({
-        routedTaak: { ...taak, taakdocumenten: [] },
+      await renderTaakView({
+        routedTaak: { ...formioTaak, taakdata: {}, taakdocumenten: [] },
       });
-      component.updateTaakdocumenten(document);
+      await answerReads();
 
-      expect(component["taak"]()?.taakdocumenten).toContain("fakeDocumentUuid");
-      expect(component["form"].get("bijlagen")).toBeNull();
+      await addDocument();
+      await clickButton("fakeOpslaan");
+
+      const { request } = await requestTo("/rest/taken/taakdata");
+      expect(request.body.taakdocumenten).toEqual(["fakeDocumentUuid"]);
+      expect(
+        screen.queryByRole("row", { name: /fakeDocument/ }),
+      ).not.toBeInTheDocument();
     });
   });
 });

@@ -12,9 +12,11 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { queryOptions } from "@tanstack/angular-query-experimental";
 import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { BehaviorSubject, of } from "rxjs";
+import { BehaviorSubject, NEVER, of } from "rxjs";
 import { createQueryOptions, fromPartial, required } from "src/test-helpers";
+import { testQueryClient } from "../../../../setupJest";
 import { BAGService } from "../../bag/bag.service";
+import { IdentityService } from "../../identity/identity.service";
 import { KlantenService } from "../../klanten/klanten.service";
 import { PlanItemsService } from "../../plan-items/plan-items.service";
 import { RedenDialogFormComponent } from "../../shared/dialog/reden-dialog-form/reden-dialog-form.component";
@@ -58,10 +60,10 @@ describe(ZaakViewComponent.name, () => {
     zaakToShow: GeneratedType<"RestZaak">,
     {
       gekoppeldeBagObjecten = [],
-      configureTestBed,
+      humanTaskPlanItems = [],
     }: {
       gekoppeldeBagObjecten?: GeneratedType<"RestBagObjectGegevens">[];
-      configureTestBed?: (testBed: TestBed) => void;
+      humanTaskPlanItems?: GeneratedType<"RestPlanItem">[];
     } = {},
   ) => {
     const routeData = new BehaviorSubject({ zaak: zaakToShow });
@@ -100,7 +102,7 @@ describe(ZaakViewComponent.name, () => {
           );
         jest
           .spyOn(planItemsService, "listHumanTaskPlanItemsQuery")
-          .mockReturnValue(planItemsQuery([]));
+          .mockReturnValue(planItemsQuery(humanTaskPlanItems));
 
         const klantenService = testBed.inject(KlantenService);
         jest.spyOn(klantenService, "readPersoon").mockReturnValue(
@@ -130,7 +132,13 @@ describe(ZaakViewComponent.name, () => {
           }) as ReturnType<KlantenService["readBedrijf"]>,
         );
 
-        configureTestBed?.(testBed);
+        testQueryClient.setQueryData(
+          testBed.inject(IdentityService).readLoggedInUser().queryKey,
+          fromPartial<GeneratedType<"RestLoggedInUser">>({
+            username: "fakeGebruiker",
+            naam: "fakeGebruikerNaam",
+          }),
+        );
       },
     });
 
@@ -158,20 +166,69 @@ describe(ZaakViewComponent.name, () => {
     return { fixture, component, openDialog, openSideNav, sideActions };
   };
 
+  const requestTo = (url: string) =>
+    waitFor(() => TestBed.inject(HttpTestingController).expectOne(url));
+
+  const clickButton = async (name: string) =>
+    user.click(await screen.findByRole("button", { name }));
+
   describe("closing the side action panel after an action finished", () => {
-    it("closes the sidenav and forgets both the panel and the plan item on documentCreated", async () => {
-      const { component, sideActions } = await renderZaak(zaak);
+    it("closes the sidenav and forgets both the panel and the plan item once a document is created", async () => {
+      const { component, sideActions } = await renderZaak({
+        ...zaak,
+        rechten: { ...zaak.rechten, canCreerenDocument: true },
+        zaaktype: {
+          ...zaak.zaaktype,
+          zaakafhandelparameters: fromPartial<
+            GeneratedType<"RestZaaktypeConfiguration">
+          >({
+            smartDocuments: {
+              isEnabledGlobally: true,
+              isEnabledForZaaktype: true,
+            },
+          }),
+        },
+      });
       const closeSideNav = jest
         .spyOn(component.actionsSidenav(), "close")
         .mockResolvedValue("close");
-      sideActions.activeAction.set("actie.mail.versturen");
+      const openWindow = jest.spyOn(window, "open").mockReturnValue(null);
       sideActions.actiefPlanItem.set(
         fromPartial<GeneratedType<"RestPlanItem">>({ id: "fakePlanItemId" }),
       );
 
-      component["documentCreated"]();
+      await clickButton("actie.document.maken");
+      (
+        await requestTo(
+          "/rest/zaakafhandelparameters/fakeZaaktypeUuid/smartdocuments-templates-mapping",
+        )
+      ).flush([
+        fromPartial<GeneratedType<"RestMappedSmartDocumentsTemplateGroup">>({
+          id: "fakeGroupId",
+          name: "fakeGroup",
+          templates: [{ id: "fakeTemplateId", name: "fakeTemplate" }],
+        }),
+      ]);
+      await user.click(
+        await screen.findByRole("combobox", { name: "sjabloon-groep" }),
+      );
+      await user.click(
+        await screen.findByRole("option", { name: "fakeGroup" }),
+      );
+      await user.type(
+        screen.getByRole("textbox", { name: "titel" }),
+        "fakeTitel",
+      );
+      await clickButton("actie.toevoegen");
+      const request = await requestTo(
+        "/rest/document-creation/create-document-attended",
+      );
+      expect(closeSideNav).not.toHaveBeenCalled();
+      expect(sideActions.activeAction()).toBe("actie.document.maken");
+      request.flush({ redirectURL: "https://example.com/fakeDocument" });
 
-      expect(closeSideNav).toHaveBeenCalled();
+      await waitFor(() => expect(openWindow).toHaveBeenCalled());
+      await waitFor(() => expect(closeSideNav).toHaveBeenCalled());
       expect(sideActions.activeAction()).toBeNull();
       expect(sideActions.actiefPlanItem()).toBeNull();
     });
@@ -179,26 +236,42 @@ describe(ZaakViewComponent.name, () => {
 
   describe("panels the view switches to itself", () => {
     it("opens the initiator panel when the view asks to add or edit the initiator", async () => {
-      const { component, sideActions, openSideNav } = await renderWithOpenSpy();
+      const { sideActions, openSideNav } = await renderWithOpenSpy({
+        ...zaak,
+        initiatorIdentificatie: null,
+        rechten: { ...zaak.rechten, canToevoegenInitiatorBedrijf: true },
+        zaaktype: {
+          ...zaak.zaaktype,
+          zaakafhandelparameters: fromPartial<
+            GeneratedType<"RestZaaktypeConfiguration">
+          >({ betrokkeneKoppelingen: { isKvkKoppelenEnabled: true } }),
+        },
+      });
 
-      component["addOrEditZaakInitiator"]();
+      await clickButton("actie.initiator.koppelen");
 
       expect(openSideNav).toHaveBeenCalled();
       expect(sideActions.activeAction()).toBe("actie.initiator.koppelen");
     });
 
     it("opens the besluit wijzigen panel with the besluit it was handed", async () => {
-      const { component, sideActions, openSideNav } = await renderWithOpenSpy();
-
       const besluit = fromPartial<GeneratedType<"RestBesluit">>({
         uuid: "fakeBesluitUuid",
+        besluittype: { id: "fakeBesluittypeId", naam: "fakeBesluittype" },
+        ingangsdatum: "2026-01-01",
+        informatieobjecten: [],
+      });
+      const { component, sideActions, openSideNav } = await renderWithOpenSpy({
+        ...zaak,
+        isOpen: true,
+        besluiten: [besluit],
       });
 
-      component["besluitWijzigen"](besluit);
+      await clickButton("actie.besluit.wijzigen");
 
       expect(openSideNav).toHaveBeenCalled();
       expect(sideActions.activeAction()).toBe("actie.besluit.wijzigen");
-      expect(component.teWijzigenBesluit()).toBe(besluit);
+      expect(component.teWijzigenBesluit()).toEqual(besluit);
     });
 
     it("opens the verplaatsen panel with the document it was handed", async () => {
@@ -206,21 +279,34 @@ describe(ZaakViewComponent.name, () => {
 
       const document = fromPartial<
         GeneratedType<"RestEnkelvoudigInformatieobject">
-      >({ uuid: "fakeInformatieobjectUuid" });
+      >({
+        uuid: "fakeInformatieobjectUuid",
+        rechten: { canWijzigen: true },
+      });
+      (
+        await requestTo("/rest/informatieobjecten/informatieobjectenList")
+      ).flush([document]);
 
-      component["documentMoveToCase"](document);
+      await clickButton("actie.menu.openen");
+      await user.click(
+        await screen.findByRole("menuitem", {
+          name: "actie.document.verplaatsen",
+        }),
+      );
 
       expect(openSideNav).toHaveBeenCalled();
       expect(sideActions.activeAction()).toBe("actie.document.verplaatsen");
-      expect(component.documentToMove()).toBe(document);
+      expect(component.documentToMove()).toEqual(document);
     });
 
     it("follows the panel the side nav reports without opening the sidenav itself", async () => {
-      const { component, sideActions, openSideNav } = await renderWithOpenSpy();
+      const { openDialog, sideActions, openSideNav } =
+        await renderWithOpenSpy();
+      openDialog.mockReturnValue({ afterClosed: () => NEVER });
 
-      component["menuItemChanged"]("actie.document.toevoegen");
+      await clickButton("planitem.intake-afronden");
 
-      expect(sideActions.activeAction()).toBe("actie.document.toevoegen");
+      expect(sideActions.activeAction()).toBe("planitem.intake-afronden");
       expect(openSideNav).not.toHaveBeenCalled();
     });
   });
@@ -235,16 +321,16 @@ describe(ZaakViewComponent.name, () => {
       "/rest/planitems/humanTaskPlanItem/fakeHumanTaskPlanItemId";
 
     const startHumanTask = async () => {
-      const { component, openSideNav, sideActions } = await renderWithOpenSpy();
-      component["startHumanTaskPlanItem"](humanTaskPlanItem);
-      const request = await waitFor(() =>
-        TestBed.inject(HttpTestingController).expectOne(planItemUrl),
-      );
+      const { openSideNav, sideActions } = await renderWithOpenSpy(zaak, {
+        humanTaskPlanItems: [humanTaskPlanItem],
+      });
+      await clickButton("fakeHumanTaskNaam");
+      const request = await requestTo(planItemUrl);
       request.flush(humanTaskPlanItem);
       await waitFor(() =>
         expect(sideActions.activeAction()).toBe("fakeHumanTaskNaam"),
       );
-      return { component, openSideNav, sideActions };
+      return { openSideNav, sideActions };
     };
 
     it("fetches the full plan item and opens its own panel", async () => {
@@ -256,10 +342,10 @@ describe(ZaakViewComponent.name, () => {
     });
 
     it("reopens the panel of the plan item it already loaded without fetching it again", async () => {
-      const { component, sideActions } = await startHumanTask();
+      const { sideActions } = await startHumanTask();
       sideActions.clear();
 
-      component["startHumanTaskPlanItem"](humanTaskPlanItem);
+      await clickButton("fakeHumanTaskNaam");
 
       await waitFor(() =>
         expect(sideActions.activeAction()).toBe("fakeHumanTaskNaam"),
