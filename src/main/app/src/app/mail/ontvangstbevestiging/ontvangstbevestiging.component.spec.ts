@@ -349,7 +349,7 @@ describe(OntvangstbevestigingComponent.name, () => {
 
     const request = httpTestingController.expectOne(acknowledgeUrl);
 
-    expect(request.request.body.bijlagen).toBe("doc-1;doc-2");
+    expect(request.request.body).toMatchObject({ bijlagen: "doc-1;doc-2" });
 
     request.flush({});
     await sleep();

@@ -356,9 +356,9 @@ describe(IntakeAfrondenDialogComponent.name, () => {
 
       const request = await afronden();
 
-      expect(
-        request.request.body.restMailGegevens.vertrouwelijkheidaanduiding,
-      ).toBe("OPENBAAR");
+      expect(request.request.body).toMatchObject({
+        restMailGegevens: { vertrouwelijkheidaanduiding: "OPENBAAR" },
+      });
 
       request.flush(null);
     });

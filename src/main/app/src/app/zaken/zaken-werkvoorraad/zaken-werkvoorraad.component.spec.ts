@@ -890,9 +890,9 @@ describe(ZakenWerkvoorraadComponent.name, () => {
       const requests = await answerSearches();
       await received;
 
-      expect(requests.map((request) => request.request.body)).toEqual([
-        expect.objectContaining({ type: "ZAAK" }),
-      ]);
+      expect(
+        requests.map((request) => request.request.body as unknown),
+      ).toEqual([expect.objectContaining({ type: "ZAAK" })]);
     });
   });
 

@@ -7,6 +7,7 @@ import { MatDialogRef } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import { fromPartial } from "src/test-helpers";
+import { KlantZoekComponent } from "../../../../klanten/zoek/klanten/klant-zoek.component";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
 import { KlantZoekDialog } from "./klant-zoek-dialog.component";
 
@@ -38,7 +39,9 @@ describe(KlantZoekDialog.name, () => {
     const fakeKlant = fromPartial<GeneratedType<"RestPersoon">>({
       bsn: "123456789",
     });
-    klantZoekDebugElement.componentInstance.klant.emit(fakeKlant);
+    (klantZoekDebugElement.componentInstance as KlantZoekComponent).klant.emit(
+      fakeKlant,
+    );
     expect(closeDialog).toHaveBeenCalledWith(fakeKlant);
   });
 });

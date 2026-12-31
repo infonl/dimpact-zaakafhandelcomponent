@@ -8,10 +8,16 @@ import { TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
 import { of } from "rxjs";
-import { fromPartial, required } from "../../test-helpers";
-import { ConfirmDialogComponent } from "../shared/confirm-dialog/confirm-dialog.component";
+import { fromPartial, openedDialogData } from "../../test-helpers";
+import {
+  ConfirmDialogComponent,
+  ConfirmDialogData,
+} from "../shared/confirm-dialog/confirm-dialog.component";
 import { DialogWrite } from "../shared/dialog/dialog-write";
-import { RedenDialogFormComponent } from "../shared/dialog/reden-dialog-form/reden-dialog-form.component";
+import {
+  RedenDialogData,
+  RedenDialogFormComponent,
+} from "../shared/dialog/reden-dialog-form/reden-dialog-form.component";
 import { DocumentDialogService } from "./document-dialog.service";
 
 // A write is opaque to this service: it only hands it to the dialog.
@@ -43,7 +49,7 @@ describe(DocumentDialogService.name, () => {
       RedenDialogFormComponent,
       expect.anything(),
     );
-    const data = required(open.mock.calls.at(-1), "dialog call")[1].data;
+    const data = openedDialogData(open) as RedenDialogData;
     expect(data.titleKey).toBe("actie.document.ontkoppelen");
     expect(data.multiline).toBe(true);
     expect(data.melding).toBe("een melding");
@@ -65,7 +71,7 @@ describe(DocumentDialogService.name, () => {
         RedenDialogFormComponent,
         expect.anything(),
       );
-      const data = required(open.mock.calls.at(-1), "dialog call")[1].data;
+      const data = openedDialogData(open) as RedenDialogData;
       expect(data.titleKey).toBe("actie.document.verwijderen");
       expect(data.maxlength).toBe(100);
       expect(data.write).toBe(deleteWrite);
@@ -85,9 +91,9 @@ describe(DocumentDialogService.name, () => {
         ConfirmDialogComponent,
         expect.anything(),
       );
-      expect(
-        required(open.mock.calls.at(-1), "dialog call")[1].data.write,
-      ).toBe(deleteWrite);
+      expect((openedDialogData(open) as ConfirmDialogData).write).toBe(
+        deleteWrite,
+      );
     });
   });
 });

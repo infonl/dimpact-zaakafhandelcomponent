@@ -226,10 +226,10 @@ describe(ZaakBetrokkeneListComponent.name, () => {
         screen.getByRole("button", { name: "actie.betrokkene.ontkoppelen" }),
       );
       expect(openOntkoppelBetrokkene).toHaveBeenCalledTimes(1);
-      const write = required(
+      const [, write] = required(
         openOntkoppelBetrokkene.mock.lastCall,
         "dialog call",
-      )[1] as DialogWrite<string>;
+      ) as [betrokkene: unknown, write: DialogWrite<string>];
       return { write };
     }
 

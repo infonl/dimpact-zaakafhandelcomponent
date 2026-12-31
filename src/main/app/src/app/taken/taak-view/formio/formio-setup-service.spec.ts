@@ -17,6 +17,7 @@ import {
   groepComponent,
   medewerkerComponent,
   referenceTableFieldset,
+  runDataSource,
   selectedUnsignedDocumentsFieldset,
   smartDocumentsTemplateGroupsComponent,
   smartDocumentsTemplateGroupTemplatesComponent,
@@ -239,7 +240,7 @@ describe(FormioSetupService.name, () => {
         taak,
       );
 
-      await groepComponent.data.custom();
+      await runDataSource(groepComponent);
 
       expect(clientQuerySpy).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -263,7 +264,7 @@ describe(FormioSetupService.name, () => {
         taak,
       );
 
-      const result = await component.data.custom();
+      const result = await runDataSource(component);
 
       expect(clientQuerySpy).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -296,7 +297,7 @@ describe(FormioSetupService.name, () => {
         taak,
       );
 
-      const result = await component.data.custom();
+      const result = await runDataSource(component);
 
       expect(clientQuerySpy).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -329,7 +330,7 @@ describe(FormioSetupService.name, () => {
         taak,
       );
 
-      const result = await component.data.custom();
+      const result = await runDataSource(component);
 
       expect(clientQuerySpy).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -400,7 +401,7 @@ describe(FormioSetupService.name, () => {
         .spyOn(testQueryClient, "query")
         .mockResolvedValue([]);
 
-      await medewerkerComponent.data.custom();
+      await runDataSource(medewerkerComponent);
       expect(queryClientSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           queryKey: [

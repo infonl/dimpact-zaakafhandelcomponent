@@ -13,7 +13,11 @@ import { queryOptions } from "@tanstack/angular-query-experimental";
 import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { BehaviorSubject, NEVER, of } from "rxjs";
-import { createQueryOptions, fromPartial, required } from "src/test-helpers";
+import {
+  createQueryOptions,
+  fromPartial,
+  openedDialogData,
+} from "src/test-helpers";
 import { testQueryClient } from "../../../../setupJest";
 import { BAGService } from "../../bag/bag.service";
 import { IdentityService } from "../../identity/identity.service";
@@ -437,14 +441,10 @@ describe(ZaakViewComponent.name, () => {
         await screen.findByRole("button", { name: "actie.zaak.ontkoppelen" }),
       );
 
-      expect(
-        required(openDialog.mock.calls.at(-1), "dialog call")[1],
-      ).toMatchObject({
-        data: {
-          zaakUuid: zaak.uuid,
-          gekoppeldeZaakIdentificatie: "fakeGerelateerdeZaakIdentificatie",
-          relatieType: "VERVOLG",
-        },
+      expect(openedDialogData(openDialog)).toMatchObject({
+        zaakUuid: zaak.uuid,
+        gekoppeldeZaakIdentificatie: "fakeGerelateerdeZaakIdentificatie",
+        relatieType: "VERVOLG",
       });
     });
 

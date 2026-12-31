@@ -336,7 +336,7 @@ describe(FormioCustomFunctions.name, () => {
         source,
         taak,
       );
-      return Evaluator.interpolate(template, context);
+      return Evaluator.interpolate(template, context) as string;
     }
 
     it.each([

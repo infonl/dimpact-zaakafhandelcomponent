@@ -24,7 +24,9 @@ describe(FormioWrapperComponent.name, () => {
   describe("used without its template", () => {
     let component: FormioWrapperComponent;
     let bootstrapLoader: FormioBootstrapLoaderService;
-    let mockElementRef: Pick<ElementRef, "nativeElement">;
+    let mockElementRef: ElementRef<{
+      shadowRoot: { adoptedStyleSheets: CSSStyleSheet[] } | null;
+    }>;
 
     beforeEach(() => {
       mockElementRef = {
@@ -110,7 +112,7 @@ describe(FormioWrapperComponent.name, () => {
         await initialise();
 
         expect(
-          mockElementRef.nativeElement.shadowRoot.adoptedStyleSheets,
+          mockElementRef.nativeElement.shadowRoot?.adoptedStyleSheets,
         ).toContain(mockSheet);
       });
 
@@ -228,7 +230,10 @@ describe(FormioWrapperComponent.name, () => {
 
         component.onFormioReady(mockFormioBaseComponent as never);
 
-        const translations = addLanguageSpy.mock.calls[0][1];
+        const [, translations] = addLanguageSpy.mock.calls[0] as [
+          string,
+          Record<string, string>,
+        ];
         expect(translations.required).toBe("{{field}} is verplicht.");
         expect(translations.submit).toBe("Indienen");
         expect(translations.next).toBe("Volgende");
@@ -362,7 +367,10 @@ describe(FormioWrapperComponent.name, () => {
           },
         ],
       });
-      const formio = within(fixture.nativeElement.shadowRoot);
+      const formio = within(
+        (fixture.nativeElement as HTMLElement)
+          .shadowRoot as unknown as HTMLElement,
+      );
 
       return {
         fixture,
@@ -564,8 +572,11 @@ describe(FormioWrapperComponent.name, () => {
         // Form.io fetches the time zones only once flatpickr runs, and jsdom runs no script that Form.io adds.
         await renderFormioWrapper();
 
-        const libraryUrls = Object.keys(Formio.cdn.libs).map(
-          (library) => Formio.cdn[library],
+        const { cdn } = Formio as {
+          cdn: { libs: object } & Record<string, string>;
+        };
+        const libraryUrls = Object.keys(cdn.libs).map(
+          (library) => cdn[library],
         );
         expect(libraryUrls).toContain("/assets/vendor/formio/moment-timezone");
         for (const libraryUrl of libraryUrls) {

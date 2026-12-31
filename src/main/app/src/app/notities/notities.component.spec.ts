@@ -349,7 +349,7 @@ describe(NotitiesComponent.name, () => {
           gebruikersnaamMedewerker: "currentUser",
         });
         await answerMutation(request, {
-          ...request.request.body,
+          ...(request.request.body as GeneratedType<"RestNote">),
           id: 2,
           tijdstipLaatsteWijziging: "2026-02-01T10:00:00Z",
         });
@@ -388,7 +388,10 @@ describe(NotitiesComponent.name, () => {
         });
 
         const request = await addNotitie("fakeNieuweTekst");
-        await answerMutation(request, { ...request.request.body, id: 2 });
+        await answerMutation(request, {
+          ...(request.request.body as GeneratedType<"RestNote">),
+          id: 2,
+        });
 
         const [scrolledElement] = scrollTo.mock.contexts as HTMLElement[];
         expect(scrollTo).toHaveBeenCalledTimes(1);
@@ -414,7 +417,10 @@ describe(NotitiesComponent.name, () => {
           notitieRechten,
         });
         const request = await addNotitie("fakeNieuweTekst");
-        await answerMutation(request, { ...request.request.body, id: 2 });
+        await answerMutation(request, {
+          ...(request.request.body as GeneratedType<"RestNote">),
+          id: 2,
+        });
         await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1));
 
         TestBed.inject(QueryClient).setQueryData(
@@ -481,7 +487,10 @@ describe(NotitiesComponent.name, () => {
           tekst: "fakeGewijzigdeTekst",
           gebruikersnaamMedewerker: "currentUser",
         });
-        await answerMutation(request, request.request.body);
+        await answerMutation(
+          request,
+          request.request.body as GeneratedType<"RestNote">,
+        );
 
         expect(
           await screen.findByText("fakeGewijzigdeTekst"),

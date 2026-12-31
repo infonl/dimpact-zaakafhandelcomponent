@@ -139,13 +139,13 @@ describe(InboxProductaanvragenListComponent.name, () => {
       request.flush({ totaal: 0, resultaten: [], filterType: [] }),
     );
     await waitUntilLoaded();
-    return body;
+    return body as GeneratedType<"RestInboxProductaanvraagListParameters">;
   }
 
   function rememberedParameters() {
     return JSON.parse(
       required(sessionStorage.getItem(SEARCH_PARAMETERS_KEY), "stored search"),
-    );
+    ) as GeneratedType<"RestInboxProductaanvraagListParameters">;
   }
 
   function productaanvraagRow() {

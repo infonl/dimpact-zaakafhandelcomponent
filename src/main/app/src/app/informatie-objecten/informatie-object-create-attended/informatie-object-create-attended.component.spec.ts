@@ -317,7 +317,9 @@ describe(InformatieObjectCreateAttendedComponent.name, () => {
     await sleep();
 
     const request = httpTestingController.expectOne(CREATE_URL);
-    expect(request.request.body.creationDate).toBe(toApiDate(today()));
+    expect(request.request.body).toMatchObject({
+      creationDate: toApiDate(today()),
+    });
   });
 
   it("creates the document for the taak it was opened from", async () => {
@@ -352,7 +354,9 @@ describe(InformatieObjectCreateAttendedComponent.name, () => {
     await sleep();
 
     const request = httpTestingController.expectOne(CREATE_URL);
-    expect(request.request.body.taskId).toBeUndefined();
+    const { taskId } = request.request
+      .body as GeneratedType<"RestDocumentCreationAttendedData">;
+    expect(taskId).toBeUndefined();
     request.flush({ redirectURL: "https://example.com/doc", message: null });
     await sleep();
   });

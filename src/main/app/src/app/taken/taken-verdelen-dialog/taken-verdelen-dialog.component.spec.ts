@@ -144,7 +144,9 @@ describe(TakenVerdelenDialogComponent.name, () => {
       expect(medewerkerField()).toHaveValue("Test User");
       await user.click(verdelenButton());
       const { request } = await expectRequest("/rest/taken/lijst/verdelen");
-      expect(request.body.behandelaarGebruikersnaam).toBe(mockUser.username);
+      expect(request.body).toMatchObject({
+        behandelaarGebruikersnaam: mockUser.username,
+      });
     });
 
     it("should show plural title with task count", async () => {

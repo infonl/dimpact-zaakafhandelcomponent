@@ -401,7 +401,9 @@ describe(ZaakAfhandelenDialogComponent.name, () => {
       const request = httpTestingController.expectOne(
         "/rest/planitems/doUserEventListenerPlanItem",
       );
-      expect(request.request.body.restMailGegevens).toMatchObject({
+      const { restMailGegevens } = request.request
+        .body as GeneratedType<"RestUserEventListenerData">;
+      expect(restMailGegevens).toMatchObject({
         verzender: afzenders[0].mail,
         replyTo: afzenders[0].replyTo,
         ontvanger: "recipient@example.com",

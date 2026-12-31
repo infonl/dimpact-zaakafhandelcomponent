@@ -222,7 +222,9 @@ describe(TaakZoekenCardComponent.name, () => {
       await sleep();
 
       const requests = httpTestingController.match("/rest/zoeken/list");
-      expect(requests.map(({ request }) => request.body.page)).toEqual([0]);
+      expect(requests.map(({ request }) => request.body as unknown)).toEqual([
+        expect.objectContaining({ page: 0 }),
+      ]);
     });
 
     it("opens one dialog that says the previous results are shown again", () => {

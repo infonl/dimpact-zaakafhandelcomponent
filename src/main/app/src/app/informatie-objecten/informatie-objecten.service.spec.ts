@@ -183,7 +183,7 @@ describe(InformatieObjectenService.name, () => {
           service.editEnkelvoudigInformatieObjectInhoud(),
         ).mutate(
           { uuid: documentUuid, zaakUuid },
-          { onSuccess: (link) => opened(link) },
+          { onSuccess: (link) => void opened(link) },
         );
         await sleep();
         const request = httpTestingController.expectOne(editUrl);

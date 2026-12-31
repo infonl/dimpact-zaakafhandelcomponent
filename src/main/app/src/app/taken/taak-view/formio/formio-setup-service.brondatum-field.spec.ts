@@ -61,11 +61,15 @@ function brondatumComponent(
   };
 }
 
+const { apply: applyJsonLogic } = jsonLogic as {
+  apply: (logic: unknown, data: object) => boolean;
+};
+
 function isShownFor(
   component: ExtendedComponentSchema,
   chosenResultaattype: string,
 ) {
-  return jsonLogic.apply(component.conditional?.json, {
+  return applyJsonLogic(component.conditional?.json, {
     data: { ZK_Result: chosenResultaattype },
   });
 }
@@ -80,7 +84,7 @@ function labelFor(
       actions: { text: string }[];
     }[]
   ).find(({ trigger }) =>
-    jsonLogic.apply(trigger.json, { data: { ZK_Result: chosenResultaattype } }),
+    applyJsonLogic(trigger.json, { data: { ZK_Result: chosenResultaattype } }),
   );
   return matchingLogic?.actions[0].text ?? component.label;
 }
@@ -114,7 +118,9 @@ describe(FormioSetupService.name, () => {
       await setUp(component);
 
       expect(component.type).toBe("datetime");
-      expect(component.datePicker.minDate).toBe(toApiDate(today()));
+      expect((component.datePicker as { minDate: string }).minDate).toBe(
+        toApiDate(today()),
+      );
     });
 
     it("should show the field with the fallback label and read no resultaattypes without ZAC_TOON_BRONDATUM", async () => {
@@ -191,7 +197,9 @@ describe(FormioSetupService.name, () => {
       await setUp(component);
 
       expect(component.label).toBe(FALLBACK_LABEL);
-      expect(component.datePicker.minDate).toBe(toApiDate(today()));
+      expect((component.datePicker as { minDate: string }).minDate).toBe(
+        toApiDate(today()),
+      );
       expect(component.conditional).toBeUndefined();
     });
   });

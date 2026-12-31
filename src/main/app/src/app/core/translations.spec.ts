@@ -18,7 +18,7 @@ const SECTION_HEADERS = new Set(
 
 function readKeys(language: (typeof LANGUAGES)[number]) {
   const file = join(__dirname, "../../assets/i18n", `${language}.json`);
-  return Object.keys(JSON.parse(readFileSync(file, "utf-8")));
+  return Object.keys(JSON.parse(readFileSync(file, "utf-8")) as object);
 }
 
 describe("the i18n message keys", () => {

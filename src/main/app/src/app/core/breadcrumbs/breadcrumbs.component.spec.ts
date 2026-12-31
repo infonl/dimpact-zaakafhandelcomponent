@@ -147,7 +147,7 @@ describe(BreadcrumbsComponent.name, () => {
                     children: [
                       {
                         path: "",
-                        title: (route) => route.data.zaaktype,
+                        title: (route) => route.data.zaaktype as string,
                         component: PageStubComponent,
                       },
                     ],

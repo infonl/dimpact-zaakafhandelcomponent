@@ -234,7 +234,12 @@ describe(TaakViewComponent.name, () => {
       .match("/rest/informatieobjecten/informatieobjectenList")
       .forEach((request) =>
         request.flush(
-          request.request.body.informatieobjectUUIDs ? attachments : [],
+          (
+            request.request
+              .body as GeneratedType<"RestInformatieobjectZoekParameters">
+          ).informatieobjectUUIDs
+            ? attachments
+            : [],
         ),
       );
     await sleep();
@@ -651,7 +656,9 @@ describe(TaakViewComponent.name, () => {
       await clickButton("fakeOpslaan");
 
       const { request } = await requestTo("/rest/taken/taakdata");
-      expect(request.body.taakdata).toEqual({ vraag: "antwoord" });
+      expect((request.body as GeneratedType<"RestTask">).taakdata).toEqual({
+        vraag: "antwoord",
+      });
     });
   });
 
@@ -692,9 +699,9 @@ describe(TaakViewComponent.name, () => {
 
       const request = await requestTo("/rest/taken/complete");
       expect(request.request.method).toBe("PATCH");
-      expect(request.request.body.taakdata).toEqual(
-        expect.objectContaining({ vraag: "antwoord" }),
-      );
+      expect(
+        (request.request.body as GeneratedType<"RestTask">).taakdata,
+      ).toEqual(expect.objectContaining({ vraag: "antwoord" }));
       request.flush({ ...taak, status: "AFGEROND" });
 
       await waitFor(() =>
@@ -763,13 +770,12 @@ describe(TaakViewComponent.name, () => {
       await clickButton("actie.opslaan");
 
       const { request } = await requestTo("/rest/taken/taakdata");
-      expect(request.body.taakdocumenten).toEqual([
-        "fakeExistingUuid",
-        "fakeDocumentUuid",
-      ]);
-      expect(request.body.taakinformatie.bijlagen).toBe(
-        "fakeExistingDocument;fakeDocument",
-      );
+      expect(
+        (request.body as GeneratedType<"RestTask">).taakdocumenten,
+      ).toEqual(["fakeExistingUuid", "fakeDocumentUuid"]);
+      expect(
+        (request.body as GeneratedType<"RestTask">).taakinformatie?.bijlagen,
+      ).toBe("fakeExistingDocument;fakeDocument");
     });
 
     it("only links the document to the taak when its form has no attachments", async () => {
@@ -782,7 +788,9 @@ describe(TaakViewComponent.name, () => {
       await clickButton("fakeOpslaan");
 
       const { request } = await requestTo("/rest/taken/taakdata");
-      expect(request.body.taakdocumenten).toEqual(["fakeDocumentUuid"]);
+      expect(
+        (request.body as GeneratedType<"RestTask">).taakdocumenten,
+      ).toEqual(["fakeDocumentUuid"]);
       expect(
         screen.queryByRole("row", { name: /fakeDocument/ }),
       ).not.toBeInTheDocument();

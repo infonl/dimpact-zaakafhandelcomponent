@@ -33,11 +33,14 @@ describe(FormioSetupService.name, () => {
     const runCustomValidation = (
       custom: string,
       input: { selected: boolean }[],
-    ) =>
+    ) => {
       // eslint-disable-next-line @typescript-eslint/no-implied-eval -- Form.io evaluates the expression as text too
-      new Function("input", `let valid = true; ${custom}; return valid;`)(
-        input,
-      ) as boolean | string;
+      const validate = new Function(
+        "input",
+        `let valid = true; ${custom}; return valid;`,
+      ) as (rows: typeof input) => boolean | string;
+      return validate(input);
+    };
 
     it("should reject a grid without a single row ticked, so the submit button stays disabled", async () => {
       jest
@@ -53,7 +56,7 @@ describe(FormioSetupService.name, () => {
       );
 
       expect(
-        runCustomValidation(component.validate?.custom, [
+        runCustomValidation(component.validate?.custom as string, [
           { selected: false },
           { selected: false },
         ]),
@@ -74,7 +77,7 @@ describe(FormioSetupService.name, () => {
       );
 
       expect(
-        runCustomValidation(component.validate?.custom, [
+        runCustomValidation(component.validate?.custom as string, [
           { selected: false },
           { selected: true },
         ]),

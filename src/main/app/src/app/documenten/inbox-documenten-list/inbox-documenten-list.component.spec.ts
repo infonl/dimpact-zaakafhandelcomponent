@@ -134,7 +134,7 @@ describe(InboxDocumentenListComponent.name, () => {
     const body = requests[requests.length - 1].request.body;
     requests.forEach((request) => request.flush({ totaal: 0, resultaten: [] }));
     await waitUntilLoaded();
-    return body;
+    return body as GeneratedType<"RestInboxDocumentListParameters">;
   }
 
   function documentRow() {

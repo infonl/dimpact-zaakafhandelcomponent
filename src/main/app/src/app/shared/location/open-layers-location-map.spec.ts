@@ -98,7 +98,7 @@ describe(OpenLayersLocationMap.name, () => {
   it("styles a feature with the marker style and adds it to the source", () => {
     locationMap.addMarker([1, 2]);
 
-    const feature = jest.mocked(ol.Feature).mock.results[0].value;
+    const feature = jest.mocked(ol.Feature).mock.results[0].value as ol.Feature;
     expect(jest.mocked(feature.setStyle)).toHaveBeenCalledWith(markerStyle);
     expect(jest.mocked(locationMap.source.addFeature)).toHaveBeenCalledWith(
       feature,

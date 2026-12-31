@@ -22,10 +22,12 @@ import {
   createMutationOptions,
   createQueryOptions,
   fromPartial,
+  openedDialogData,
 } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
+import { ConfirmDialogData } from "../../shared/confirm-dialog/confirm-dialog.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ReferentieTabelService } from "../referentie-tabel.service";
 import { ReferentieTabelCreateDialogComponent } from "./referentie-tabel-create-dialog/referentie-tabel-create-dialog.component";
@@ -208,7 +210,7 @@ describe(ReferentieTabellenComponent.name, () => {
     );
     await sleep();
 
-    const dialogData = dialogOpen.mock.calls[0][1].data;
+    const dialogData = openedDialogData(dialogOpen) as ConfirmDialogData;
     expect(dialogData._melding.key).toBe("msg.tabel.verwijderen-bevestigen");
     expect(dialogData._melding.args).toEqual({ tabel: "TABEL_A" });
     expect(deleteReferentieTabelMutation.mutationFn).toHaveBeenCalledWith(

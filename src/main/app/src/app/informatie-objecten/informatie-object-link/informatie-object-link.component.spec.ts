@@ -136,10 +136,8 @@ describe(InformatieObjectLinkComponent.name, () => {
       .mockReturnValue(of());
     jest
       .spyOn(TestBed.inject(TranslateService), "instant")
-      .mockImplementation((key, parameters) =>
-        parameters?.documentID
-          ? `${key} ${String(parameters.documentID)}`
-          : key,
+      .mockImplementation((key, parameters?: { documentID?: string }) =>
+        parameters?.documentID ? `${key} ${parameters.documentID}` : key,
       );
 
     await rerender({ inputs: { ...inputs, infoObject } });

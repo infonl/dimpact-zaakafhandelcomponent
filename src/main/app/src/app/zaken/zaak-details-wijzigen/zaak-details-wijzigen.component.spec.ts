@@ -3,7 +3,10 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { HttpTestingController } from "@angular/common/http/testing";
+import {
+  HttpTestingController,
+  TestRequest,
+} from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { MatFormField } from "@angular/material/form-field";
 import { MatDrawer } from "@angular/material/sidenav";
@@ -616,6 +619,9 @@ describe(CaseDetailsEditComponent.name, () => {
     });
   });
 
+  const sentZaak = ({ request }: TestRequest) =>
+    request.body as GeneratedType<"RestZaakEditMetRedenGegevens">;
+
   const expectUpdateZaakRequest = () =>
     httpTestingController().expectOne(
       (request) =>
@@ -747,7 +753,7 @@ describe(CaseDetailsEditComponent.name, () => {
       await user.click(submitButton());
 
       const request = expectUpdateZaakRequest();
-      expect(request.request.body.zaak).toEqual(
+      expect(sentZaak(request).zaak).toEqual(
         expect.objectContaining({
           startdatum: "2024-01-10",
           einddatumGepland: "2024-01-20",
@@ -771,7 +777,7 @@ describe(CaseDetailsEditComponent.name, () => {
       await submitWithReden(user);
 
       const request = expectUpdateZaakRequest();
-      expect(request.request.body.zaak).toEqual(
+      expect(sentZaak(request).zaak).toEqual(
         expect.objectContaining({
           behandelaar: expect.objectContaining({ username: "other-user" }),
         }),
@@ -792,8 +798,8 @@ describe(CaseDetailsEditComponent.name, () => {
       await submitWithReden(user);
 
       const request = expectUpdateZaakRequest();
-      expect(request.request.body.isBehandelaarVrijgegeven).toBe(true);
-      expect(request.request.body.zaak.behandelaar).toBeUndefined();
+      expect(sentZaak(request).isBehandelaarVrijgegeven).toBe(true);
+      expect(sentZaak(request).zaak.behandelaar).toBeUndefined();
       request.flush({});
     });
 
@@ -805,7 +811,7 @@ describe(CaseDetailsEditComponent.name, () => {
       await user.click(submitButton());
 
       const request = expectUpdateZaakRequest();
-      expect(request.request.body.isBehandelaarVrijgegeven).toBe(false);
+      expect(sentZaak(request).isBehandelaarVrijgegeven).toBe(false);
       request.flush({});
     });
 
@@ -822,8 +828,8 @@ describe(CaseDetailsEditComponent.name, () => {
       await submitWithReden(user);
 
       const request = expectUpdateZaakRequest();
-      expect(request.request.body.isBehandelaarVrijgegeven).toBe(true);
-      expect(request.request.body.zaak.groep).toEqual(
+      expect(sentZaak(request).isBehandelaarVrijgegeven).toBe(true);
+      expect(sentZaak(request).zaak.groep).toEqual(
         expect.objectContaining({ id: "g2" }),
       );
       request.flush({});
@@ -839,8 +845,8 @@ describe(CaseDetailsEditComponent.name, () => {
       await user.click(submitButton());
 
       const request = expectUpdateZaakRequest();
-      expect(request.request.body.isBehandelaarVrijgegeven).toBe(false);
-      expect(request.request.body.zaak.behandelaar).toEqual(zaakBehandelaar);
+      expect(sentZaak(request).isBehandelaarVrijgegeven).toBe(false);
+      expect(sentZaak(request).zaak.behandelaar).toEqual(zaakBehandelaar);
       request.flush({});
     });
 
@@ -977,7 +983,7 @@ describe(CaseDetailsEditComponent.name, () => {
       await submitWithReden(user);
 
       const request = expectUpdateZaakRequest();
-      expect(request.request.body.zaak).toEqual(
+      expect(sentZaak(request).zaak).toEqual(
         expect.objectContaining({ isZaakspecifiekGeautoriseerd: true }),
       );
       request.flush({});
@@ -996,7 +1002,7 @@ describe(CaseDetailsEditComponent.name, () => {
 
       const request = expectUpdateZaakRequest();
       expect(
-        request.request.body.zaak?.isZaakspecifiekGeautoriseerd,
+        sentZaak(request).zaak.isZaakspecifiekGeautoriseerd,
       ).toBeUndefined();
       request.flush({});
     });
@@ -1231,7 +1237,7 @@ describe(CaseDetailsEditComponent.name, () => {
 
       expect(openOpheffenDialog).toHaveBeenCalledTimes(1);
       const request = expectUpdateZaakRequest();
-      expect(request.request.body.zaak).toEqual(
+      expect(sentZaak(request).zaak).toEqual(
         expect.objectContaining({ isZaakspecifiekGeautoriseerd: false }),
       );
       request.flush({});
@@ -1263,9 +1269,7 @@ describe(CaseDetailsEditComponent.name, () => {
 
       expect(openOpheffenDialog).not.toHaveBeenCalled();
       const request = expectUpdateZaakRequest();
-      expect(request.request.body.zaak?.isZaakspecifiekGeautoriseerd).toBe(
-        true,
-      );
+      expect(sentZaak(request).zaak.isZaakspecifiekGeautoriseerd).toBe(true);
       request.flush({});
     });
   });
