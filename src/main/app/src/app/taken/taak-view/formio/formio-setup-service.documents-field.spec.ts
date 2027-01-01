@@ -26,53 +26,49 @@ describe(FormioSetupService.name, () => {
   // spy implementations in place: without this, one test's mocked documents feed the next.
   afterEach(() => jest.restoreAllMocks());
 
-  describe(
-    (FormioSetupService.prototype as unknown as Record<string, () => unknown>)
-      .initializeDocumentsField.name,
-    () => {
-      it("should set valueProperty, template and a custom data source for a select component", async () => {
-        const querySpy = jest
-          .spyOn(testQueryClient, "query")
-          .mockResolvedValue([document1, document2]);
+  describe("the documents field", () => {
+    it("should set valueProperty, template and a custom data source for a select component", async () => {
+      const querySpy = jest
+        .spyOn(testQueryClient, "query")
+        .mockResolvedValue([document1, document2]);
 
-        const component: ExtendedComponentSchema = { ...documentsFieldset };
-        await formioSetupService.createFormioForm(
-          { components: [component] },
-          taak,
-        );
+      const component: ExtendedComponentSchema = { ...documentsFieldset };
+      await formioSetupService.createFormioForm(
+        { components: [component] },
+        taak,
+      );
 
-        expect(component.valueProperty).toBe("uuid");
-        expect(component.template).toBe("{{ item.titel }}");
-        await expect(component.data.custom()).resolves.toEqual([
-          document1,
-          document2,
-        ]);
-        expect(querySpy).toHaveBeenCalledWith(
-          expect.objectContaining({
-            queryKey: [
-              "/rest/informatieobjecten/informatieobjectenList",
-              { zaakUUID: taak.zaakUuid, informatieobjectUUIDs: undefined },
-            ],
-          }),
-        );
-      });
+      expect(component.valueProperty).toBe("uuid");
+      expect(component.template).toBe("{{ item.titel }}");
+      await expect(component.data.custom()).resolves.toEqual([
+        document1,
+        document2,
+      ]);
+      expect(querySpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          queryKey: [
+            "/rest/informatieobjecten/informatieobjectenList",
+            { zaakUUID: taak.zaakUuid, informatieobjectUUIDs: undefined },
+          ],
+        }),
+      );
+    });
 
-      it("should not filter out already-signed documents", async () => {
-        jest
-          .spyOn(testQueryClient, "query")
-          .mockResolvedValue([document1, signedDocument]);
+    it("should not filter out already-signed documents", async () => {
+      jest
+        .spyOn(testQueryClient, "query")
+        .mockResolvedValue([document1, signedDocument]);
 
-        const component: ExtendedComponentSchema = { ...documentsFieldset };
-        await formioSetupService.createFormioForm(
-          { components: [component] },
-          taak,
-        );
+      const component: ExtendedComponentSchema = { ...documentsFieldset };
+      await formioSetupService.createFormioForm(
+        { components: [component] },
+        taak,
+      );
 
-        await expect(component.data.custom()).resolves.toEqual([
-          document1,
-          signedDocument,
-        ]);
-      });
-    },
-  );
+      await expect(component.data.custom()).resolves.toEqual([
+        document1,
+        signedDocument,
+      ]);
+    });
+  });
 });

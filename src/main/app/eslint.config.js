@@ -582,17 +582,7 @@ module.exports = defineConfig(
     // TODO PZ-13867: these specs still read private members. Remove a spec from this list when it no longer does.
     files: [
       "src/app/documenten/ontkoppelde-documenten-list/ontkoppelde-documenten-list.component.spec.ts",
-      "src/app/formulieren/formio-wrapper/formio-wrapper.component.spec.ts",
-      "src/app/informatie-objecten/informatie-object-add/informatie-object-add.component.spec.ts",
-      "src/app/informatie-objecten/informatie-object-edit/informatie-object-edit.component.spec.ts",
       "src/app/productaanvragen/inbox-productaanvragen-list/inbox-productaanvragen-list.component.spec.ts",
-      "src/app/taken/taak-view/formio/formio-setup-service.brondatum-field.spec.ts",
-      "src/app/taken/taak-view/formio/formio-setup-service.documents-field.spec.ts",
-      "src/app/taken/taak-view/formio/formio-setup-service.row-link-column.spec.ts",
-      "src/app/taken/taak-view/formio/formio-setup-service.signing-datagrids.spec.ts",
-      "src/app/taken/taak-view/formio/formio-setup-service.smart-documents.spec.ts",
-      "src/app/taken/taak-view/formio/formio-setup-service.spec.ts",
-      "src/app/taken/taak-view/formio/formio-setup-service.vertrouwelijkheidaanduiding-field.spec.ts",
       "src/app/taken/taken-werkvoorraad/taken-werkvoorraad.component.spec.ts",
       "src/app/zaken/zaken-afgehandeld/zaken-afgehandeld.component.spec.ts",
       "src/app/zaken/zaken-werkvoorraad/zaken-werkvoorraad.component.spec.ts",

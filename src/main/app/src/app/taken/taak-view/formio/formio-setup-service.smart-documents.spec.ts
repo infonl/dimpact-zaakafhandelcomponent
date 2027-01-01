@@ -24,221 +24,213 @@ describe(FormioSetupService.name, () => {
   // spy implementations in place: without this, one test's mocked documents feed the next.
   afterEach(() => jest.restoreAllMocks());
 
-  describe(
-    (FormioSetupService.prototype as unknown as Record<string, () => unknown>)
-      .initializeSmartDocumentsTemplateGroupsField.name,
-    () => {
-      const mockFlattenedGroups = [
-        { id: "group-2", name: "Zebra Group", templates: [] },
-        { id: "group-1", name: "Alpha Group", templates: [] },
-      ];
+  describe("the SmartDocuments template groups field", () => {
+    const mockFlattenedGroups = [
+      { id: "group-2", name: "Zebra Group", templates: [] },
+      { id: "group-1", name: "Alpha Group", templates: [] },
+    ];
 
-      it("should set valueProperty and template on the component", async () => {
-        jest.spyOn(testQueryClient, "query").mockResolvedValue([]);
+    it("should set valueProperty and template on the component", async () => {
+      jest.spyOn(testQueryClient, "query").mockResolvedValue([]);
 
-        const component: ExtendedComponentSchema = {
-          ...smartDocumentsTemplateGroupsComponent,
-        };
-        await formioSetupService.createFormioForm(
-          { components: [component] },
-          taak,
-        );
+      const component: ExtendedComponentSchema = {
+        ...smartDocumentsTemplateGroupsComponent,
+      };
+      await formioSetupService.createFormioForm(
+        { components: [component] },
+        taak,
+      );
 
-        expect(component.valueProperty).toBe("id");
-        expect(component.template).toBe("{{ item.naam }}");
+      expect(component.valueProperty).toBe("id");
+      expect(component.template).toBe("{{ item.naam }}");
+    });
+
+    it("should query smartdocuments templates mapping with zaaktype UUID", async () => {
+      const querySpy = jest
+        .spyOn(testQueryClient, "query")
+        .mockResolvedValue([]);
+
+      const component: ExtendedComponentSchema = {
+        ...smartDocumentsTemplateGroupsComponent,
+      };
+      await formioSetupService.createFormioForm(
+        { components: [component] },
+        taak,
+      );
+
+      await component.data.custom();
+
+      expect(querySpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          queryKey: [
+            "/rest/zaakafhandelparameters/{zaakafhandelUUID}/smartdocuments-templates-mapping",
+            { path: { zaakafhandelUUID: "test-zaaktype-uuid" } },
+          ],
+        }),
+      );
+    });
+
+    it("should return groups mapped to {id, naam, active} sorted by naam", async () => {
+      jest
+        .spyOn(testQueryClient, "query")
+        .mockResolvedValue(mockFlattenedGroups);
+
+      const component: ExtendedComponentSchema = {
+        ...smartDocumentsTemplateGroupsComponent,
+      };
+      await formioSetupService.createFormioForm(
+        { components: [component] },
+        taak,
+      );
+
+      const result = await component.data.custom();
+
+      expect(result).toEqual([
+        { id: "group-1", naam: "Alpha Group", active: false },
+        { id: "group-2", naam: "Zebra Group", active: false },
+      ]);
+    });
+  });
+
+  describe("the SmartDocuments templates field", () => {
+    const templateGroupId = "group-1";
+    const mockTemplates = [
+      {
+        id: "tmpl-1",
+        name: "Template A",
+        informatieObjectTypeUUID: "uuid-1",
+      },
+      {
+        id: "tmpl-2",
+        name: "Template B",
+        informatieObjectTypeUUID: "uuid-2",
+      },
+    ];
+    const mockFlattenedGroups = [
+      { id: templateGroupId, name: "Group 1", templates: mockTemplates },
+      { id: "group-2", name: "Group 2", templates: [] },
+    ];
+
+    it("should set valueProperty and template on the component", async () => {
+      jest.spyOn(testQueryClient, "query").mockResolvedValue([]);
+
+      const component: ExtendedComponentSchema = {
+        ...smartDocumentsTemplateGroupTemplatesComponent,
+      };
+      await formioSetupService.createFormioForm(
+        { components: [component] },
+        taak,
+      );
+
+      expect(component.valueProperty).toBe("id");
+      expect(component.template).toBe("{{ item.naam }}");
+    });
+
+    it("should return templates for the matching group from formioChangeData", async () => {
+      jest
+        .spyOn(testQueryClient, "query")
+        .mockResolvedValue(mockFlattenedGroups);
+
+      const component: ExtendedComponentSchema = {
+        ...smartDocumentsTemplateGroupTemplatesComponent,
+      };
+      await formioSetupService.createFormioForm(
+        { components: [component] },
+        taak,
+      );
+      formioSetupService.setFormioChangeData({
+        [smartDocumentsTemplateGroupTemplatesComponent.refreshOn]:
+          templateGroupId,
       });
 
-      it("should query smartdocuments templates mapping with zaaktype UUID", async () => {
-        const querySpy = jest
-          .spyOn(testQueryClient, "query")
-          .mockResolvedValue([]);
+      const result = await component.data.custom();
 
-        const component: ExtendedComponentSchema = {
-          ...smartDocumentsTemplateGroupsComponent,
-        };
-        await formioSetupService.createFormioForm(
-          { components: [component] },
-          taak,
-        );
+      expect(result).toEqual([
+        { id: "tmpl-1", naam: "Template A", active: false },
+        { id: "tmpl-2", naam: "Template B", active: false },
+      ]);
+    });
 
-        await component.data.custom();
-
-        expect(querySpy).toHaveBeenCalledWith(
-          expect.objectContaining({
-            queryKey: [
-              "/rest/zaakafhandelparameters/{zaakafhandelUUID}/smartdocuments-templates-mapping",
-              { path: { zaakafhandelUUID: "test-zaaktype-uuid" } },
-            ],
-          }),
-        );
-      });
-
-      it("should return groups mapped to {id, naam, active} sorted by naam", async () => {
-        jest
-          .spyOn(testQueryClient, "query")
-          .mockResolvedValue(mockFlattenedGroups);
-
-        const component: ExtendedComponentSchema = {
-          ...smartDocumentsTemplateGroupsComponent,
-        };
-        await formioSetupService.createFormioForm(
-          { components: [component] },
-          taak,
-        );
-
-        const result = await component.data.custom();
-
-        expect(result).toEqual([
-          { id: "group-1", naam: "Alpha Group", active: false },
-          { id: "group-2", naam: "Zebra Group", active: false },
-        ]);
-      });
-    },
-  );
-
-  describe(
-    (FormioSetupService.prototype as unknown as Record<string, () => unknown>)
-      .initializeSmartDocumentsTemplateGroupTemplatesField.name,
-    () => {
-      const templateGroupId = "group-1";
-      const mockTemplates = [
-        {
-          id: "tmpl-1",
-          name: "Template A",
-          informatieObjectTypeUUID: "uuid-1",
-        },
+    it("should return templates mapped to {id, naam, active} sorted by naam", async () => {
+      const unsortedTemplates = [
         {
           id: "tmpl-2",
-          name: "Template B",
+          name: "Zebra Template",
           informatieObjectTypeUUID: "uuid-2",
         },
+        {
+          id: "tmpl-1",
+          name: "Alpha Template",
+          informatieObjectTypeUUID: "uuid-1",
+        },
       ];
-      const mockFlattenedGroups = [
-        { id: templateGroupId, name: "Group 1", templates: mockTemplates },
-        { id: "group-2", name: "Group 2", templates: [] },
+      const flattenedGroupsWithUnsortedTemplates = [
+        {
+          id: templateGroupId,
+          name: "Group 1",
+          templates: unsortedTemplates,
+        },
       ];
+      jest
+        .spyOn(testQueryClient, "query")
+        .mockResolvedValue(flattenedGroupsWithUnsortedTemplates);
 
-      it("should set valueProperty and template on the component", async () => {
-        jest.spyOn(testQueryClient, "query").mockResolvedValue([]);
-
-        const component: ExtendedComponentSchema = {
-          ...smartDocumentsTemplateGroupTemplatesComponent,
-        };
-        await formioSetupService.createFormioForm(
-          { components: [component] },
-          taak,
-        );
-
-        expect(component.valueProperty).toBe("id");
-        expect(component.template).toBe("{{ item.naam }}");
+      const component: ExtendedComponentSchema = {
+        ...smartDocumentsTemplateGroupTemplatesComponent,
+      };
+      await formioSetupService.createFormioForm(
+        { components: [component] },
+        taak,
+      );
+      formioSetupService.setFormioChangeData({
+        [smartDocumentsTemplateGroupTemplatesComponent.refreshOn]:
+          templateGroupId,
       });
 
-      it("should return templates for the matching group from formioChangeData", async () => {
-        jest
-          .spyOn(testQueryClient, "query")
-          .mockResolvedValue(mockFlattenedGroups);
+      const result = await component.data.custom();
 
-        const component: ExtendedComponentSchema = {
-          ...smartDocumentsTemplateGroupTemplatesComponent,
-        };
-        await formioSetupService.createFormioForm(
-          { components: [component] },
-          taak,
-        );
-        formioSetupService.setFormioChangeData({
-          [smartDocumentsTemplateGroupTemplatesComponent.refreshOn]:
-            templateGroupId,
-        });
+      expect(result).toEqual([
+        { id: "tmpl-1", naam: "Alpha Template", active: false },
+        { id: "tmpl-2", naam: "Zebra Template", active: false },
+      ]);
+    });
 
-        const result = await component.data.custom();
+    it("should return empty array when no group matches formioChangeData", async () => {
+      jest
+        .spyOn(testQueryClient, "query")
+        .mockResolvedValue(mockFlattenedGroups);
 
-        expect(result).toEqual([
-          { id: "tmpl-1", naam: "Template A", active: false },
-          { id: "tmpl-2", naam: "Template B", active: false },
-        ]);
+      const component: ExtendedComponentSchema = {
+        ...smartDocumentsTemplateGroupTemplatesComponent,
+      };
+      await formioSetupService.createFormioForm(
+        { components: [component] },
+        taak,
+      );
+      formioSetupService.setFormioChangeData({
+        [smartDocumentsTemplateGroupTemplatesComponent.refreshOn]:
+          "non-existent-group",
       });
 
-      it("should return templates mapped to {id, naam, active} sorted by naam", async () => {
-        const unsortedTemplates = [
-          {
-            id: "tmpl-2",
-            name: "Zebra Template",
-            informatieObjectTypeUUID: "uuid-2",
-          },
-          {
-            id: "tmpl-1",
-            name: "Alpha Template",
-            informatieObjectTypeUUID: "uuid-1",
-          },
-        ];
-        const flattenedGroupsWithUnsortedTemplates = [
-          {
-            id: templateGroupId,
-            name: "Group 1",
-            templates: unsortedTemplates,
-          },
-        ];
-        jest
-          .spyOn(testQueryClient, "query")
-          .mockResolvedValue(flattenedGroupsWithUnsortedTemplates);
+      const result = await component.data.custom();
 
-        const component: ExtendedComponentSchema = {
-          ...smartDocumentsTemplateGroupTemplatesComponent,
-        };
-        await formioSetupService.createFormioForm(
-          { components: [component] },
-          taak,
-        );
-        formioSetupService.setFormioChangeData({
-          [smartDocumentsTemplateGroupTemplatesComponent.refreshOn]:
-            templateGroupId,
-        });
+      expect(result).toEqual([]);
+    });
 
-        const result = await component.data.custom();
+    it("should return empty array when formioChangeData is not set", async () => {
+      jest.spyOn(testQueryClient, "query").mockResolvedValue([]);
 
-        expect(result).toEqual([
-          { id: "tmpl-1", naam: "Alpha Template", active: false },
-          { id: "tmpl-2", naam: "Zebra Template", active: false },
-        ]);
-      });
+      const component: ExtendedComponentSchema = {
+        ...smartDocumentsTemplateGroupTemplatesComponent,
+      };
+      await formioSetupService.createFormioForm(
+        { components: [component] },
+        taak,
+      );
 
-      it("should return empty array when no group matches formioChangeData", async () => {
-        jest
-          .spyOn(testQueryClient, "query")
-          .mockResolvedValue(mockFlattenedGroups);
+      const result = await component.data.custom();
 
-        const component: ExtendedComponentSchema = {
-          ...smartDocumentsTemplateGroupTemplatesComponent,
-        };
-        await formioSetupService.createFormioForm(
-          { components: [component] },
-          taak,
-        );
-        formioSetupService.setFormioChangeData({
-          [smartDocumentsTemplateGroupTemplatesComponent.refreshOn]:
-            "non-existent-group",
-        });
-
-        const result = await component.data.custom();
-
-        expect(result).toEqual([]);
-      });
-
-      it("should return empty array when formioChangeData is not set", async () => {
-        jest.spyOn(testQueryClient, "query").mockResolvedValue([]);
-
-        const component: ExtendedComponentSchema = {
-          ...smartDocumentsTemplateGroupTemplatesComponent,
-        };
-        await formioSetupService.createFormioForm(
-          { components: [component] },
-          taak,
-        );
-
-        const result = await component.data.custom();
-
-        expect(result).toEqual([]);
-      });
-    },
-  );
+      expect(result).toEqual([]);
+    });
+  });
 });

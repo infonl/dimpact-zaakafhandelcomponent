@@ -88,57 +88,10 @@ describe(FormioSetupService.name, () => {
 
   describe(FormioSetupService.prototype.createFormioForm.name, () => {
     it("should initialize components for all defined component types", async () => {
-      // the datagrid initializers fetch eagerly, so without this the spies call through to http
+      // the datagrid initializers fetch eagerly
       jest.spyOn(testQueryClient, "query").mockResolvedValue([]);
 
-      const mockedComponentsService = formioSetupService as unknown as {
-        initializeGroepField: jest.Mock;
-        initializeMedewerkerField: jest.Mock;
-        initializeProcessDataField: jest.Mock;
-        initializeReferenceTableField: jest.Mock;
-        initializeDocumentsField: jest.Mock;
-        initializeUnsignedDocumentsDatagrid: jest.Mock;
-        initializeSelectedUnsignedDocumentsDatagrid: jest.Mock;
-        initializeSmartDocumentsTemplateGroupsField: jest.Mock;
-        initializeSmartDocumentsTemplateGroupTemplatesField: jest.Mock;
-      };
-
-      const groepSpy = jest.spyOn(
-        mockedComponentsService,
-        "initializeGroepField",
-      );
-
-      const medewerkerSpy = jest.spyOn(
-        mockedComponentsService,
-        "initializeMedewerkerField",
-      );
-
-      const referenceTableSpy = jest.spyOn(
-        mockedComponentsService,
-        "initializeReferenceTableField",
-      );
-      const availableDocumentsSpy = jest.spyOn(
-        mockedComponentsService,
-        "initializeDocumentsField",
-      );
-      const unsignedDocumentsSpy = jest.spyOn(
-        mockedComponentsService,
-        "initializeUnsignedDocumentsDatagrid",
-      );
-      const selectedUnsignedDocumentsSpy = jest.spyOn(
-        mockedComponentsService,
-        "initializeSelectedUnsignedDocumentsDatagrid",
-      );
-      const templateGroupsSpy = jest.spyOn(
-        mockedComponentsService,
-        "initializeSmartDocumentsTemplateGroupsField",
-      );
-      const templateGroupTemplatesSpy = jest.spyOn(
-        mockedComponentsService,
-        "initializeSmartDocumentsTemplateGroupTemplatesField",
-      );
-
-      // copies: the spies call through, and the initializers write to the component they are given
+      // copies: the initializers write to the component they are given
       const mockFormComponents: ExtendedComponentSchema[] = [
         { ...groepComponent },
         { ...medewerkerComponent },
@@ -155,29 +108,17 @@ describe(FormioSetupService.name, () => {
         taak,
       );
 
-      expect(groepSpy).toHaveBeenCalledWith(mockFormComponents[0], taak);
-      expect(medewerkerSpy).toHaveBeenCalledWith(mockFormComponents[1]);
-      expect(referenceTableSpy).toHaveBeenCalledWith(mockFormComponents[2]);
-      expect(availableDocumentsSpy).toHaveBeenCalledWith(
-        mockFormComponents[3],
-        taak,
-      );
-      expect(templateGroupsSpy).toHaveBeenCalledWith(
-        mockFormComponents[4],
-        taak,
-      );
-      expect(templateGroupTemplatesSpy).toHaveBeenCalledWith(
-        mockFormComponents[5],
-        taak,
-      );
-      expect(unsignedDocumentsSpy).toHaveBeenCalledWith(
-        mockFormComponents[6],
-        taak,
-      );
-      expect(selectedUnsignedDocumentsSpy).toHaveBeenCalledWith(
-        mockFormComponents[7],
-        taak,
-      );
+      const byNaam = "{{ item.naam }}";
+      expect(mockFormComponents).toMatchObject([
+        { valueProperty: "id", template: byNaam },
+        { valueProperty: "username", template: byNaam },
+        { valueProperty: "id", template: "{{ item.name }}" },
+        { valueProperty: "uuid" },
+        { valueProperty: "id", template: byNaam },
+        { valueProperty: "id", template: byNaam },
+        { defaultValue: [] },
+        { defaultValue: [] },
+      ]);
     });
 
     it("should report no error for components with no children or properties", async () => {
@@ -401,41 +342,28 @@ describe(FormioSetupService.name, () => {
       expect(result).toEqual(statustypes);
     });
 
-    it("should catch errors from component initializers and call handleFormIOInitError", async () => {
-      const component: ExtendedComponentSchema = {
-        type: "select",
-        key: "component_key",
-        attributes: {
-          [ZAC_FIELD_ATTRIBUTE]:
-            KNOWN_ZAC_FIELDS.SMART_DOCUMENTS_TEMPLATE_GROUPS,
-        },
+    it("should report a field that cannot be set up, and still set up the next field", async () => {
+      const referenceTableWithoutProperties: ExtendedComponentSchema = {
+        ...referenceTableFieldset,
+        properties: undefined,
       };
-      const errorMessage = "failed to initialize";
+      const nextComponent: ExtendedComponentSchema = { ...groepComponent };
       const handleFormIOInitErrorSpy = jest.spyOn(
         utilService,
         "handleFormIOInitError",
       );
 
-      jest
-        .spyOn(
-          formioSetupService as unknown as {
-            initializeSmartDocumentsTemplateGroupsField: jest.Mock;
-          },
-          "initializeSmartDocumentsTemplateGroupsField",
-        )
-        .mockImplementation(() => {
-          throw new Error(errorMessage);
-        });
-
       await formioSetupService.createFormioForm(
-        { components: [component] },
+        { components: [referenceTableWithoutProperties, nextComponent] },
         taak,
       );
 
+      expect(handleFormIOInitErrorSpy).toHaveBeenCalledTimes(1);
       expect(handleFormIOInitErrorSpy).toHaveBeenCalledWith(
-        "ZAC_smart_documents_template_groups",
-        errorMessage,
+        KNOWN_ZAC_FIELDS.REFERENTIE_TABEL,
+        expect.stringContaining("ReferenceTable_Code"),
       );
+      expect(nextComponent.valueProperty).toBe("id");
     });
   });
 
