@@ -9,7 +9,10 @@ import { Component, input } from "@angular/core";
   selector: "zac-detail-expand",
   template: `<div class="collapsible"><ng-content /></div>`,
   styleUrl: "./detail-expand.component.less",
-  host: { "[class.expanded]": "expanded()" },
+  host: {
+    "[attr.inert]": "expanded() ? null : ''",
+    "[class.expanded]": "expanded()",
+  },
 })
 export class DetailExpandComponent {
   readonly expanded = input.required<boolean>();
