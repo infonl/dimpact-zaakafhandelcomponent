@@ -22,12 +22,14 @@ import {
   createMutationOptions,
   createQueryOptions,
   fromPartial,
+  openedDialogData,
   required,
 } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
+import { ConfirmDialogData } from "../../shared/confirm-dialog/confirm-dialog.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { BpmnService } from "../bpmn.service";
 import { BpmnProcessDefinitionsComponent } from "./bpmn-process-definitions.component";
@@ -390,7 +392,7 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
       screen.getByRole("button", { name: "actie.verwijderen Process A" }),
     );
 
-    const dialogData = dialogOpen.mock.calls[0][1].data;
+    const dialogData = openedDialogData(dialogOpen) as ConfirmDialogData;
     expect(dialogData._melding.key).toBe(
       "msg.bpmn.process-definition.delete.confirm",
     );

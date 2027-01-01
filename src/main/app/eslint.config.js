@@ -212,23 +212,13 @@ const noObjectValues = {
     "Read the typed controls or values instead, e.g. form.controls.name.getRawValue(), or keep the items in an array or a Map: Object.values() loses the keys and their types.",
 };
 
-const typeScriptLanguageOptions = {
+const typeScriptLanguageOptions = (project) => ({
   parserOptions: {
-    project: "tsconfig.json",
+    project,
     tsconfigRootDir: __dirname,
     sourceType: "module",
   },
-};
-
-const unsafeAnyRules = Object.fromEntries(
-  [
-    "no-unsafe-argument",
-    "no-unsafe-assignment",
-    "no-unsafe-call",
-    "no-unsafe-member-access",
-    "no-unsafe-return",
-  ].map((rule) => [`@typescript-eslint/${rule}`, "off"]),
-);
+});
 
 module.exports = defineConfig(
   {
@@ -242,7 +232,7 @@ module.exports = defineConfig(
       tseslint.configs.stylisticTypeChecked,
       angular.configs.tsRecommended,
     ],
-    languageOptions: typeScriptLanguageOptions,
+    languageOptions: typeScriptLanguageOptions("tsconfig.json"),
     linterOptions: { reportUnusedDisableDirectives: "error" },
     plugins: { zac: zacPlugin },
     rules: {
@@ -403,9 +393,11 @@ module.exports = defineConfig(
     },
   },
   {
-    // The matchers and mocks of Jest are typed as `any`, so these rules find the test tools and not mistakes.
     files: ["src/**/*.spec.ts", "src/test-helpers.ts"],
-    rules: unsafeAnyRules,
+    rules: {
+      // The matchers of Jest, such as expect.objectContaining, are typed as `any`.
+      "@typescript-eslint/no-unsafe-assignment": "off",
+    },
   },
   {
     // dialog-write.ts hands the outcome of the caller's mutation to the dialog that runs it; a spec awaits the
@@ -459,7 +451,7 @@ module.exports = defineConfig(
   {
     files: ["**/*.spec.ts"],
     extends: [testingLibrary.configs["flat/angular"]],
-    languageOptions: typeScriptLanguageOptions,
+    languageOptions: typeScriptLanguageOptions("tsconfig.spec.json"),
     rules: {
       // expect(service.method) only reads the mock, it never calls the method without its object.
       "@typescript-eslint/unbound-method": "off",

@@ -949,8 +949,8 @@ describe(ParametersEditComponent.name, () => {
     await waitFor(() =>
       expect(updateZaakafhandelparameters.mutationFn).toHaveBeenCalledWith(
         expect.objectContaining({
-          zaakAfzenders: mailSettings.zaakAfzenders.map((zaakAfzender) =>
-            expect.objectContaining(zaakAfzender),
+          zaakAfzenders: mailSettings.zaakAfzenders.map(
+            (zaakAfzender) => expect.objectContaining(zaakAfzender) as unknown,
           ),
           mailtemplateKoppelingen: [],
           automaticEmailConfirmation: expect.objectContaining(

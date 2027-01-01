@@ -11,7 +11,11 @@ import {
   ValidatorFn,
   Validators,
 } from "@angular/forms";
-import { provideTranslateService, TranslateService } from "@ngx-translate/core";
+import {
+  provideTranslateService,
+  TranslateService,
+  TranslationObject,
+} from "@ngx-translate/core";
 import { render, screen, waitFor } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
@@ -166,7 +170,7 @@ describe(ZacDate.name, () => {
   describe("a typed date outside the bounds", () => {
     function readDutchTranslations() {
       const file = join(__dirname, "../../../../assets/i18n/nl.json");
-      return JSON.parse(readFileSync(file, "utf-8"));
+      return JSON.parse(readFileSync(file, "utf-8")) as TranslationObject;
     }
 
     async function typeDate(date: string) {

@@ -182,8 +182,10 @@ describe(ZaakOpschortenDialogComponent.name, () => {
       "/rest/zaken/zaak/test-uuid/suspend",
     );
     expect(request.request.method).toBe("PATCH");
-    expect(Number(request.request.body.numberOfDays)).toBe(5);
-    expect(request.request.body.reason).toBe("Test reden voor opschorten");
+    const { numberOfDays, reason } = request.request
+      .body as GeneratedType<"RestZaakSuspendData">;
+    expect(Number(numberOfDays)).toBe(5);
+    expect(reason).toBe("Test reden voor opschorten");
   });
 
   it("refuses a second click while the suspension is in flight", async () => {

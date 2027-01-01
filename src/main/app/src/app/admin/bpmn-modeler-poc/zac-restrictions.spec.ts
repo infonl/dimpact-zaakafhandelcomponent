@@ -40,7 +40,7 @@ async function violationsPerElement(
   const [process] = childrenOf(rootElement, "rootElements");
   return Object.fromEntries(
     [process, ...childrenOf(process, "flowElements")].map((element) => [
-      element.get("id"),
+      element.get("id") as string,
       check(element),
     ]),
   );

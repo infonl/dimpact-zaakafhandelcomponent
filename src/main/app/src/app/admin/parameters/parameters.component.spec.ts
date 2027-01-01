@@ -523,7 +523,7 @@ describe(toZaaktypeConfigurationListQuery.name, () => {
           ...defaultListParameters("geldig", "desc"),
           beginGeldigheid: { van: "2024-12-31T23:00:00.000Z", tot: null },
         }),
-      ),
+      ) as ReturnType<typeof defaultListParameters>,
     );
 
     expect(query.beginGeldigheidFrom).toBeNull();

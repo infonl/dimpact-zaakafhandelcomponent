@@ -10,7 +10,9 @@ import { toI18nKey } from "../shared/utils/i18n-key";
 
 function readDutchKeys() {
   const file = join(__dirname, "../../assets/i18n/nl.json");
-  return new Set(Object.keys(JSON.parse(readFileSync(file, "utf-8"))));
+  return new Set(
+    Object.keys(JSON.parse(readFileSync(file, "utf-8")) as object),
+  );
 }
 
 function valuesOf<Value extends string>(values: Record<Value, true>) {

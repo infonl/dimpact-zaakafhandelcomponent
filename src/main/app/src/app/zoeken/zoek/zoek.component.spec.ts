@@ -151,7 +151,7 @@ describe(ZoekComponent.name, () => {
 
     async function nextSearch() {
       const request = await nextSearchRequest();
-      searches.push(request.request.body);
+      searches.push(request.request.body as Record<string, unknown>);
       return request;
     }
 

@@ -298,7 +298,9 @@ describe(BpmnService.name, () => {
         "POST",
         "POST",
       ]);
-      expect(requests.map(({ request }) => request.body)).toEqual(forms);
+      expect(requests.map(({ request }) => request.body as unknown)).toEqual(
+        forms,
+      );
       requests.forEach((request) => request.flush(null));
     });
 

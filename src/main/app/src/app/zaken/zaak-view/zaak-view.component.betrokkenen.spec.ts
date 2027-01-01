@@ -14,7 +14,12 @@ import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { BehaviorSubject, of } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
-import { createQueryOptions, fromPartial, required } from "src/test-helpers";
+import {
+  createQueryOptions,
+  fromPartial,
+  openedDialogData,
+  required,
+} from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { BAGService } from "../../bag/bag.service";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
@@ -334,11 +339,7 @@ describe(ZaakViewComponent.name, () => {
 
   describe("ontkoppelen met een reden", () => {
     const confirmWithReden = (openDialog: jest.Mock) => {
-      const { data } = required(
-        openDialog.mock.calls.at(-1)?.[1],
-        "dialog call",
-      );
-      (data as { write: DialogWrite<string> }).write
+      (openedDialogData(openDialog) as { write: DialogWrite<string> }).write
         .mutateAsync("fakeReden")
         .catch(() => undefined);
     };

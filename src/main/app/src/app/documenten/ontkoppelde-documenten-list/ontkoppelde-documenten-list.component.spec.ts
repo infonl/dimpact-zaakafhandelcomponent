@@ -24,9 +24,15 @@ import { of } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
 import { PaginatorTranslator } from "src/app/shared/paginator/paginator-translator";
 import { GeneratedType } from "src/app/shared/utils/generated-types";
-import { fromPartial, injectTestMutation, required } from "src/test-helpers";
+import {
+  fromPartial,
+  injectTestMutation,
+  openedDialogData,
+  required,
+} from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { provideZacDateAdapter } from "../../date-time";
+import { ConfirmDialogData } from "../../shared/confirm-dialog/confirm-dialog.component";
 import { OntkoppeldeDocumentenService } from "../ontkoppelde-documenten.service";
 import { OntkoppeldeDocumentenListComponent } from "./ontkoppelde-documenten-list.component";
 
@@ -149,13 +155,13 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
     const body = requests[requests.length - 1].request.body;
     requests.forEach((request) => request.flush({ totaal: 0, resultaten: [] }));
     await sleep();
-    return body;
+    return body as GeneratedType<"RestDetachedDocumentListParameters">;
   }
 
   function rememberedParameters() {
     return JSON.parse(
       required(sessionStorage.getItem(SEARCH_PARAMETERS_KEY), "stored search"),
-    );
+    ) as GeneratedType<"RestDetachedDocumentListParameters">;
   }
 
   async function closeDialogs() {
@@ -831,7 +837,9 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
             "msg.ontkoppelde-documenten.bulk.verwijderen.bevestigen",
           ),
         ).toBeVisible();
-        expect(openDialog.mock.calls[0][1].data._melding.args).toEqual({
+        expect(
+          (openedDialogData(openDialog) as ConfirmDialogData)._melding.args,
+        ).toEqual({
           aantal: 2,
         });
         httpTestingController.expectNone(BULK_DELETE_URL);
@@ -845,7 +853,10 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
         ).toHaveTextContent(
           "msg.ontkoppelde-documenten.bulk.verwijderen.titel",
         );
-        expect(openDialog.mock.calls[0][1].data.opties.titel.args).toEqual({
+        expect(
+          (openedDialogData(openDialog) as ConfirmDialogData).opties.titel
+            ?.args,
+        ).toEqual({
           aantal: 2,
         });
       });

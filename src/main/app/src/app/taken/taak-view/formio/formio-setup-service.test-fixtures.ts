@@ -31,6 +31,10 @@ import {
   ZAC_FIELD_ATTRIBUTE,
 } from "./formio-setup-service";
 
+export function runDataSource({ data }: ExtendedComponentSchema) {
+  return (data as { custom: () => unknown }).custom();
+}
+
 export const groepComponent: ExtendedComponentSchema = {
   type: "select",
   key: "AM_TeamBehandelaar_Groep",

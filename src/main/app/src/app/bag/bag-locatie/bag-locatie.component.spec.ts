@@ -87,19 +87,19 @@ const polygon = (...coordinates: [number, number][]) =>
 
 describe(BagLocatieComponent.name, () => {
   const map = () =>
-    required(jest.mocked(ol.Map).mock.results.at(-1), "created map").value;
+    required(jest.mocked(ol.Map).mock.results.at(-1), "created map")
+      .value as ol.Map;
   const geometrieSource = () =>
     required(
       jest.mocked(source.Vector).mock.results.at(-1),
       "created vector source",
-    ).value;
+    ).value as {
+      getFeatures: () => { getGeometry: () => { coordinates: unknown } }[];
+    };
   const drawnCoordinates = () =>
     geometrieSource()
       .getFeatures()
-      .map(
-        (feature: { getGeometry: () => { coordinates: unknown } }) =>
-          feature.getGeometry().coordinates,
-      );
+      .map((feature) => feature.getGeometry().coordinates);
 
   const renderLocatie = async (bagGeometrie?: Geometry) => {
     const { rerender } = await render(BagLocatieComponent, {

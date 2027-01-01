@@ -11,6 +11,7 @@ import {
   document1,
   document2,
   documentsFieldset,
+  runDataSource,
   signedDocument,
   taak,
 } from "./formio-setup-service.test-fixtures";
@@ -40,7 +41,7 @@ describe(FormioSetupService.name, () => {
 
       expect(component.valueProperty).toBe("uuid");
       expect(component.template).toBe("{{ item.titel }}");
-      await expect(component.data.custom()).resolves.toEqual([
+      await expect(runDataSource(component)).resolves.toEqual([
         document1,
         document2,
       ]);
@@ -65,7 +66,7 @@ describe(FormioSetupService.name, () => {
         taak,
       );
 
-      await expect(component.data.custom()).resolves.toEqual([
+      await expect(runDataSource(component)).resolves.toEqual([
         document1,
         signedDocument,
       ]);

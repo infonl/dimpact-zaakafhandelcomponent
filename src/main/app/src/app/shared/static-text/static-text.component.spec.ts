@@ -224,7 +224,7 @@ describe(StaticTextComponent.name, () => {
       expect(showIcon).toHaveBeenCalledWith(
         expect.objectContaining({ value: "fakeValue" }),
       );
-      expect(showIcon.mock.lastCall?.[0]).toBeInstanceOf(FormControl);
+      expect(showIcon.mock.lastCall).toEqual([expect.any(FormControl)]);
     });
 
     it("shows the icon once the value changes into one that meets its condition", async () => {

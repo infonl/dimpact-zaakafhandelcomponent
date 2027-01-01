@@ -88,7 +88,7 @@ const addressLookupResult = (weergavenaam: string) =>
   of({ response: { docs: [fromPartial<AddressResult>({ weergavenaam })] } });
 
 describe(LocatieTonenComponent.name, () => {
-  let setTarget: jest.SpyInstance;
+  let setTarget: jest.SpiedFunction<OpenLayersLocationMap["setTarget"]>;
   let addMarker: jest.SpyInstance;
   let clearMarkers: jest.SpyInstance;
   let zoomToMarker: jest.SpyInstance;

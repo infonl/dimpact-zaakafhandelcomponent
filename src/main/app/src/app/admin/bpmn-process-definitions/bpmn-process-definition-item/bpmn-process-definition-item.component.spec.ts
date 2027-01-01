@@ -14,16 +14,22 @@ import {
 } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
-import { createMutationOptions, fromPartial, required } from "src/test-helpers";
+import {
+  createMutationOptions,
+  fromPartial,
+  openedDialogData,
+  required,
+} from "src/test-helpers";
 import { sleep } from "../../../../../setupJest";
 import { FoutAfhandelingService } from "../../../fout-afhandeling/fout-afhandeling.service";
+import { ConfirmDialogData } from "../../../shared/confirm-dialog/confirm-dialog.component";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { BpmnService } from "../../bpmn.service";
 import { readFileContent } from "../file.helper";
 import { BpmnProcessDefinitionItemComponent } from "./bpmn-process-definition-item.component";
 
 jest.mock("../file.helper", () => ({
-  ...jest.requireActual("../file.helper"),
+  ...jest.requireActual<typeof import("../file.helper")>("../file.helper"),
   readFileContent: jest.fn(),
 }));
 
@@ -449,7 +455,7 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
       }),
     );
 
-    const dialogData = dialogOpen.mock.calls[0][1].data;
+    const dialogData = openedDialogData(dialogOpen) as ConfirmDialogData;
     expect(dialogData._melding.key).toBe("msg.bpmn.task-forms.delete.confirm");
     expect(dialogData._melding.args).toEqual({ naam: "form-uploaded" });
   });

@@ -13,6 +13,7 @@ import {
 } from "./formio-setup-service";
 import {
   configureFormioSetupServiceTestBed,
+  runDataSource,
   taak,
 } from "./formio-setup-service.test-fixtures";
 
@@ -51,7 +52,7 @@ describe(FormioSetupService.name, () => {
 
       expect(component.valueProperty).toBe("value");
       expect(component.template).toBe("{{ item.label }}");
-      expect(component.data.custom()).toEqual([
+      expect(runDataSource(component)).toEqual([
         {
           value: "OPENBAAR",
           label: "translated:vertrouwelijkheidaanduiding.openbaar",

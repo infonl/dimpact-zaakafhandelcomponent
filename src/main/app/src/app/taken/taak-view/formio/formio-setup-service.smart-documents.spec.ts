@@ -8,6 +8,7 @@ import { testQueryClient } from "../../../../../setupJest";
 import { FormioSetupService } from "./formio-setup-service";
 import {
   configureFormioSetupServiceTestBed,
+  runDataSource,
   smartDocumentsTemplateGroupsComponent,
   smartDocumentsTemplateGroupTemplatesComponent,
   taak,
@@ -58,7 +59,7 @@ describe(FormioSetupService.name, () => {
         taak,
       );
 
-      await component.data.custom();
+      await runDataSource(component);
 
       expect(querySpy).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -83,7 +84,7 @@ describe(FormioSetupService.name, () => {
         taak,
       );
 
-      const result = await component.data.custom();
+      const result = await runDataSource(component);
 
       expect(result).toEqual([
         { id: "group-1", naam: "Alpha Group", active: false },
@@ -143,7 +144,7 @@ describe(FormioSetupService.name, () => {
           templateGroupId,
       });
 
-      const result = await component.data.custom();
+      const result = await runDataSource(component);
 
       expect(result).toEqual([
         { id: "tmpl-1", naam: "Template A", active: false },
@@ -187,7 +188,7 @@ describe(FormioSetupService.name, () => {
           templateGroupId,
       });
 
-      const result = await component.data.custom();
+      const result = await runDataSource(component);
 
       expect(result).toEqual([
         { id: "tmpl-1", naam: "Alpha Template", active: false },
@@ -212,7 +213,7 @@ describe(FormioSetupService.name, () => {
           "non-existent-group",
       });
 
-      const result = await component.data.custom();
+      const result = await runDataSource(component);
 
       expect(result).toEqual([]);
     });
@@ -228,7 +229,7 @@ describe(FormioSetupService.name, () => {
         taak,
       );
 
-      const result = await component.data.custom();
+      const result = await runDataSource(component);
 
       expect(result).toEqual([]);
     });

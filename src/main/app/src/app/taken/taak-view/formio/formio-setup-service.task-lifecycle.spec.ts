@@ -13,6 +13,7 @@ import {
   document2,
   documentsFieldset,
   regelLinkColumn,
+  runDataSource,
   selectedUnsignedDocumentsFieldset,
   signedDocument,
   taak,
@@ -117,7 +118,7 @@ describe(FormioSetupService.name, () => {
 
       // Form.io calls the data source on render and refresh, long after setup
       querySpy.mockClear();
-      await component.data.custom();
+      await runDataSource(component);
 
       expect(querySpy).toHaveBeenCalledWith(
         expect.objectContaining({

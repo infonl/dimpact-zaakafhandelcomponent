@@ -287,7 +287,7 @@ async function renderWerklijst(
   async function lastSearchBody() {
     await runEffects();
     const requests = answerSearches();
-    return requests[requests.length - 1]?.request.body;
+    return requests[requests.length - 1]?.request.body as ZoekParameters;
   }
 
   async function eraseTheOnlyDate(filter: WerklijstColumnFilter) {
@@ -451,6 +451,14 @@ export function ownerOf<Owner>(
   owner: Type<Owner>,
 ): Owner {
   return required(getDebugNode(element), "debug node").injector.get(owner);
+}
+
+export function openedDialogData(open: jest.MockInstance<unknown, unknown[]>) {
+  const [, config] = required(open.mock.lastCall, "dialog call") as [
+    component: unknown,
+    config: { data: unknown },
+  ];
+  return config.data;
 }
 
 /** For a value that the test itself guarantees, but its type does not. */
