@@ -180,7 +180,7 @@
                 optionDisplayValue="mailTemplateNaam"
                 [form]="form().controls.mailtemplateKoppelingen"
                 [key]="mail"
-                [options]="mailtemplatesPerMail()[mail]"
+                [options]="mailtemplatesPerMail()[mail] ?? []"
                 [compare]="compareMailtemplate"
               />
             </mat-expansion-panel>

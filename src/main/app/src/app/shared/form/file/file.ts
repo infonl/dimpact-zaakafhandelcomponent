@@ -139,16 +139,18 @@ export class ZacFile<
   }
 
   protected async droppedFile(files: FileList) {
-    if (!files.length) return;
+    const [file] = files;
+    if (!file) return;
     if (this.isAllowedFormatsUnavailable()) return;
-    await this.setFile(files[0]);
+    await this.setFile(file);
   }
 
   protected async selectedFile(event: Event) {
     if (!event.target) return;
     const fileInput = event.target as HTMLInputElement;
-    if (!fileInput.files?.length) return;
-    await this.setFile(fileInput.files[0]);
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    await this.setFile(file);
   }
 
   private async setFile(file: File) {

@@ -31,16 +31,20 @@ export function fromApiDate(value: string | null | undefined) {
   if (!value) return null;
   const apiDate = API_DATE.exec(value);
   if (apiDate) {
-    const [, year, month, day] = apiDate.map(Number);
+    const [, year = NaN, month = NaN, day = NaN] = apiDate.map(Number);
     return new Date(year, month - 1, day);
   }
   const instant = moment(value, moment.ISO_8601, true);
   if (!instant.isValid()) return null;
-  const calendarDate = Object.fromEntries(
+  const {
+    year = NaN,
+    month = NaN,
+    day = NaN,
+  } = Object.fromEntries(
     ZAC_CALENDAR.formatToParts(instant.toDate()).map(({ type, value }) => [
       type,
       Number(value),
     ]),
   );
-  return new Date(calendarDate.year, calendarDate.month - 1, calendarDate.day);
+  return new Date(year, month - 1, day);
 }

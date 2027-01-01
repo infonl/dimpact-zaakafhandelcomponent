@@ -277,7 +277,7 @@ export class ZoekComponent implements AfterViewInit, OnDestroy {
 
   protected hasOption(options: GeneratedType<"FilterResultaat">[]) {
     return options.length
-      ? !(options.length === 1 && options[0].naam === "-NULL-")
+      ? !(options.length === 1 && options[0]?.naam === "-NULL-")
       : false;
   }
 

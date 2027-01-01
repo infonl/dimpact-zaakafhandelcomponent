@@ -98,7 +98,7 @@ describe(MailtemplatesComponent.name, () => {
   function rowNames() {
     return screen
       .getAllByRole("row")
-      .map((row) => within(row).queryAllByRole("cell")[1]?.textContent?.trim())
+      .map((row) => within(row).queryAllByRole("cell")[1]?.textContent.trim())
       .filter(Boolean);
   }
 

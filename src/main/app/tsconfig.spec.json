@@ -5,7 +5,8 @@
     "types": ["jest", "node"],
     "lib": ["DOM", "DOM.Iterable", "ES2022"],
     "target": "ES2016",
-    "isolatedModules": true
+    "isolatedModules": true,
+    "noUncheckedIndexedAccess": false
   },
   "include": ["src/**/*.spec.ts", "src/**/*.d.ts"]
 }

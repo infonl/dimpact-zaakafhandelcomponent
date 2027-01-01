@@ -165,8 +165,8 @@ export function toMailtemplateKoppelingen(
     return [];
   }
   return getBeschikbareMailtemplateKoppelingen()
-    .map((mail) => controls[mail].getRawValue())
-    .filter((mailtemplate) => mailtemplate !== null)
+    .map((mail) => controls[mail]?.getRawValue())
+    .filter((mailtemplate) => !!mailtemplate)
     .map((mailtemplate) => ({ mailtemplate }));
 }
 

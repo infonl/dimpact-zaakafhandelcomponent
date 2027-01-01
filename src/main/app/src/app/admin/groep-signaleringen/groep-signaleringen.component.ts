@@ -114,8 +114,9 @@ export class GroepSignaleringenComponent
     checked: boolean,
   ): void {
     const groepId = this.groepId();
-    if (!groepId) return;
-    row[this.settingPerColumn[column]] = checked;
+    const setting = this.settingPerColumn[column];
+    if (!groepId || !setting) return;
+    row[setting] = checked;
     this.putInstellingenMutation.mutate(row);
   }
 }

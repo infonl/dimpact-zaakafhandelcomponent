@@ -197,8 +197,9 @@ export class PersoonZoekComponent implements OnInit, DoCheck, OnDestroy {
 
     effect(() => {
       const gemeenten = this.brpGemeenten();
-      if (gemeenten.length === 1) {
-        this.formGroup.controls.gemeenteVanInschrijving.setValue(gemeenten[0]);
+      const [gemeente] = gemeenten;
+      if (gemeente && gemeenten.length === 1) {
+        this.formGroup.controls.gemeenteVanInschrijving.setValue(gemeente);
       }
     });
   }

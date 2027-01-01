@@ -94,8 +94,9 @@ function fieldKey({ name, kind, value }: DelegateField) {
 }
 
 export function sameFields(left: DelegateField[], right: DelegateField[]) {
+  const rightKeys = right.map(fieldKey);
   return (
     left.length === right.length &&
-    left.every((field, index) => fieldKey(field) === fieldKey(right[index]))
+    left.every((field, index) => fieldKey(field) === rightKeys[index])
   );
 }

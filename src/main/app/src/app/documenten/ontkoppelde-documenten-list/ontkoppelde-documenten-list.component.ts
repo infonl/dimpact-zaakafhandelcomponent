@@ -470,7 +470,7 @@ export class OntkoppeldeDocumentenListComponent
   protected documentenKoppelen() {
     const selectedDocuments = [...this.selection.selected];
     this.selectedDocumentsToLink.set(selectedDocuments);
-    this.selectedInformationObject.set(selectedDocuments[0]);
+    this.selectedInformationObject.set(selectedDocuments[0] ?? null);
     void this.actionsSidenav().open();
   }
 

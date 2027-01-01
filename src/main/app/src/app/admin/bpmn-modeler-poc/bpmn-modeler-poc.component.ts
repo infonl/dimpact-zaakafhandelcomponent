@@ -378,7 +378,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
         "selection.changed",
         ({ newSelection }) => {
           this.selectedElement =
-            newSelection.length === 1 ? newSelection[0] : null;
+            newSelection.length === 1 ? (newSelection[0] ?? null) : null;
           this.refreshPanel();
         },
       );

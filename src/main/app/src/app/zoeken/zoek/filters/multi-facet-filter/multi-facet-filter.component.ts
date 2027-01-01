@@ -81,13 +81,9 @@ export class MultiFacetFilterComponent implements OnInit {
   }
 
   protected checkboxChange(): void {
-    const checked = Object.keys(this.formGroup.controls).reduce<string[]>(
-      (acc, key) => {
-        if (this.formGroup.controls[key].value) acc.push(key);
-        return acc;
-      },
-      [],
-    );
+    const checked = Object.entries(this.formGroup.controls)
+      .filter(([, control]) => control.value)
+      .map(([naam]) => naam);
     this.changed.emit({
       values: checked,
       inverse: this.inverse(),

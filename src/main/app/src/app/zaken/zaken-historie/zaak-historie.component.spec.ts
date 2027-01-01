@@ -71,7 +71,7 @@ describe(ZaakHistorieComponent.name, () => {
     return screen
       .getAllByRole("row")
       .slice(1)
-      .map((row) => within(row).getAllByRole("cell")[1]?.textContent?.trim());
+      .map((row) => within(row).getAllByRole("cell")[1]?.textContent.trim());
   }
 
   it("shows a loading message until the historie arrives", async () => {

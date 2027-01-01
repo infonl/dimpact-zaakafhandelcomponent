@@ -297,8 +297,9 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     let idx = 0;
     for (const column of this.grid()) {
       if (!this.editMode.value && column.length === 0) continue;
-      for (let r = 0; r < column.length && idx < elements.length; r++) {
-        rendered.push({ row: r, element: elements[idx++] });
+      for (let r = 0; r < column.length; r++) {
+        const element = elements[idx++];
+        if (element) rendered.push({ row: r, element });
       }
     }
 
@@ -312,7 +313,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     // them via a forced layout, so the browser's transition starting point is
     // the actual previous value.
     elements.forEach(
-      (element, i) => (element.style.minHeight = previousMins[i]),
+      (element, i) => (element.style.minHeight = previousMins[i] ?? ""),
     );
     elements[0]?.getBoundingClientRect();
     elements.forEach((element) =>
@@ -373,18 +374,15 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // find a good position for a new card
   private addCard(card: DashboardCard) {
-    const grid = this.grid();
-    let shortest = 0;
-    grid.forEach((_column, idx) => {
-      if (grid[idx].length < grid[shortest].length) {
-        shortest = idx;
-      }
-    });
+    const columnLengths = this.grid().map((column) => column.length);
+    const shortest = columnLengths.indexOf(Math.min(...columnLengths));
     return this.putCard(card, shortest);
   }
 
   private putCard(card: DashboardCard, column = 0) {
-    return new Position(column, this.grid()[column].push(card) - 1);
+    const cards = this.grid()[column];
+    if (!cards) throw new Error(`The dashboard has no column ${column}`);
+    return new Position(column, cards.push(card) - 1);
   }
 
   private updateWidth() {
@@ -434,14 +432,14 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   delete(card: DashboardCard) {
-    const grid = this.grid();
-    const columnIndex = grid.findIndex((column) =>
-      column.some((c) => c.id === card.id),
+    const column = this.grid().find((cards) =>
+      cards.some(({ id }) => id === card.id),
     );
-    if (columnIndex === -1) return;
-    const rowIndex = grid[columnIndex].findIndex((c) => c.id === card.id);
-    if (rowIndex === -1) return;
-    grid[columnIndex].splice(rowIndex, 1);
+    if (!column) return;
+    column.splice(
+      column.findIndex(({ id }) => id === card.id),
+      1,
+    );
     this.deleteCard(card);
     this.updateWidth();
   }

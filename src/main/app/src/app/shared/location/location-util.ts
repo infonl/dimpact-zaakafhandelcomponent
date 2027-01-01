@@ -21,7 +21,7 @@ export class LocationUtil {
     return this.coordinateToPoint(coordinate);
   }
 
-  public static coordinateToPoint([x, y]: Coordinate) {
+  public static coordinateToPoint([x = NaN, y = NaN]: Coordinate) {
     const geometry: GeneratedType<"RestGeometry"> = {
       type: "POINT",
       point: {
