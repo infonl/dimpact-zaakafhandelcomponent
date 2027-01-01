@@ -3,13 +3,11 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import {
-  MAT_DATE_LOCALE,
-  provideNativeDateAdapter,
-} from "@angular/material/core";
+import { MAT_DATE_LOCALE } from "@angular/material/core";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, RenderResult, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
+import { provideZacDateAdapter } from "../../../../date-time";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
 import { DateFilterComponent } from "./date-filter.component";
 
@@ -18,9 +16,9 @@ type DateRange = GeneratedType<"RestDateRange">;
 const LABEL = "fakeDatumLabel";
 const JANUARY_15 = "2026-01-15";
 const MARCH_31 = "2026-03-31";
-const TYPED_JUNE_1 = "2026-06-01";
+const TYPED_JUNE_1 = "01-06-2026";
 const JUNE_1 = "2026-06-01";
-const TYPED_DECEMBER_31 = "2026-12-31";
+const TYPED_DECEMBER_31 = "31-12-2026";
 const DECEMBER_31 = "2026-12-31";
 
 describe(DateFilterComponent.name, () => {
@@ -36,7 +34,7 @@ describe(DateFilterComponent.name, () => {
       on: { changed },
       providers: [
         provideTranslateService(),
-        provideNativeDateAdapter(),
+        provideZacDateAdapter(),
         { provide: MAT_DATE_LOCALE, useValue: "nl-NL" },
       ],
     }));
@@ -89,14 +87,14 @@ describe(DateFilterComponent.name, () => {
     it("shows the date of an old saved search that holds a UTC instant on the day the user picked", async () => {
       await setup({ range: { from: "2026-07-29T22:00:00.000Z" } });
 
-      expect(vanField()).toHaveValue("30-7-2026");
+      expect(vanField()).toHaveValue("30-07-2026");
     });
 
     it("fills the start and end date fields from the range", async () => {
       await setup({ range: { from: JANUARY_15, through: MARCH_31 } });
 
-      expect(vanField()).toHaveValue("15-1-2026");
-      expect(totField()).toHaveValue("31-3-2026");
+      expect(vanField()).toHaveValue("15-01-2026");
+      expect(totField()).toHaveValue("31-03-2026");
     });
 
     it("offers to clear a filled field and to pick a date for an empty field", async () => {
@@ -118,7 +116,7 @@ describe(DateFilterComponent.name, () => {
         partialUpdate: true,
       });
 
-      expect(vanField()).toHaveValue("15-1-2026");
+      expect(vanField()).toHaveValue("15-01-2026");
     });
 
     it("expands when the range input gets a date afterwards", async () => {
@@ -151,8 +149,8 @@ describe(DateFilterComponent.name, () => {
       await setup();
       await user.click(panelHeader());
 
-      await typeDate(vanField(), "2026-07-30");
-      await typeDate(totField(), "2026-07-30");
+      await typeDate(vanField(), "30-07-2026");
+      await typeDate(totField(), "30-07-2026");
 
       expect(changed).toHaveBeenLastCalledWith({
         from: "2026-07-30",

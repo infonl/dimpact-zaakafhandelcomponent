@@ -19,7 +19,12 @@ import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatIconModule } from "@angular/material/icon";
 import { MatInputModule } from "@angular/material/input";
 import { TranslatePipe } from "@ngx-translate/core";
-import { fromApiDate, PickedDate, toApiDate } from "../../../../date-time";
+import {
+  fromApiDate,
+  PickedDate,
+  provideFilterDateFormats,
+  toApiDate,
+} from "../../../../date-time";
 import { trackControl } from "../../../../shared/form/control-state";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
 
@@ -38,6 +43,7 @@ import { GeneratedType } from "../../../../shared/utils/generated-types";
   standalone: true,
   templateUrl: "./date-filter.component.html",
   styleUrl: "./date-filter.component.less",
+  providers: [provideFilterDateFormats()],
 })
 export class DateFilterComponent implements OnInit {
   readonly range = input<GeneratedType<"RestDateRange"> | undefined>({});
