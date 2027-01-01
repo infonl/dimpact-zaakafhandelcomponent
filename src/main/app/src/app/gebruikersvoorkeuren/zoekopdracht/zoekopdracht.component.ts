@@ -179,6 +179,12 @@ export class ZoekopdrachtComponent implements OnInit, OnDestroy {
         if (zoekFilters.creatiedatum?.through) return true;
         if (zoekFilters.titel) return true;
         return false;
+      case "InboxProductaanvraagListParameters":
+        if (zoekFilters.type) return true;
+        if (zoekFilters.ontvangstdatum?.from) return true;
+        if (zoekFilters.ontvangstdatum?.through) return true;
+        if (zoekFilters.initiatorID) return true;
+        return false;
       default:
         return false;
     }
