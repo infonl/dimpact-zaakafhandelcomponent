@@ -51,13 +51,13 @@ export class ZacInput<
   public readonly displayValue = input<DisplayValue>();
 
   protected readonly maxlength = computed(() =>
-    FormHelper.getValidatorValue("maxLength", this.control() ?? null),
+    FormHelper.getValidatorValue("maxLength", this.control()),
   );
   protected readonly min = computed(() =>
-    FormHelper.getValidatorValue("min", this.control() ?? null),
+    FormHelper.getValidatorValue("min", this.control()),
   );
   protected readonly max = computed(() =>
-    FormHelper.getValidatorValue("max", this.control() ?? null),
+    FormHelper.getValidatorValue("max", this.control()),
   );
 
   protected readonly isNumber = computed(() => {

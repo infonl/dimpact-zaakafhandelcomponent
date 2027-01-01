@@ -201,9 +201,7 @@ describe(UtilService.name, () => {
 
   it("should open the progress dialog with correct data and return afterClosed observable", () => {
     // Arrange
-    const progressPercentage: Signal<number> = jest.fn(
-      () => 50,
-    ) as unknown as Signal<number>; // Mock Signal<number>
+    const progressPercentage = jest.fn(() => 50) as unknown as Signal<number>; // Mock Signal<number>
     const dialogRefMock = {
       afterClosed: jest.fn().mockReturnValue(of(void 0)), // Mocking afterClosed() observable
     };

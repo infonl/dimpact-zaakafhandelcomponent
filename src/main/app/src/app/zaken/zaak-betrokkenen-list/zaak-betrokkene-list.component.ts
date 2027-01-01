@@ -131,7 +131,7 @@ export class ZaakBetrokkeneListComponent {
   }
 
   protected deleteBetrokkene(betrokkene: GeneratedType<"RestZaakBetrokkene">) {
-    const betrokkeneIdentificatie: string =
+    const betrokkeneIdentificatie =
       betrokkene.roltype +
       " " +
       (betrokkene.vestigingsnummer ??

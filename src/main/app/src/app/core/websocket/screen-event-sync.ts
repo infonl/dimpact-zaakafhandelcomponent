@@ -66,7 +66,7 @@ export class ScreenEventSync {
     if (!rule || rule.none) return;
     const context = {
       id: event.objectId.resource,
-      detail: event.objectId.detail ?? null,
+      detail: event.objectId.detail,
     };
     const markStale = rule.markStale?.(context) ?? [];
     const refresh = rule.refresh?.(context) ?? [];

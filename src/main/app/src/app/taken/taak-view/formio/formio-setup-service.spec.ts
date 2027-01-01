@@ -39,7 +39,7 @@ describe(FormioSetupService.name, () => {
 
   describe(FormioSetupService.prototype.extractFieldsetName.name, () => {
     it("should extract the fieldset name from a sub-component name", () => {
-      const fieldsetName: string = formioSetupService.extractFieldsetName({
+      const fieldsetName = formioSetupService.extractFieldsetName({
         key: "AM_SmartDocuments_Create",
       });
       expect(fieldsetName).toBe("AM_SmartDocuments");

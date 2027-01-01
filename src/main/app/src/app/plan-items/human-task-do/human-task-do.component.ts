@@ -15,7 +15,12 @@ import {
   signal,
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { FormBuilder, FormGroup, Validators } from "@angular/forms";
+import {
+  FormBuilder,
+  FormControl,
+  FormGroup,
+  Validators,
+} from "@angular/forms";
 import { MatIconButton } from "@angular/material/button";
 import { MatDivider } from "@angular/material/divider";
 import { MatIcon } from "@angular/material/icon";
@@ -222,7 +227,9 @@ export class HumanTaskDoComponent implements OnInit {
 
   protected onFormSubmit(formGroup: FormGroup) {
     const planItem = this.planItem();
-    const groupControl = this.form.get("group");
+    const groupControl = this.form.get("group") as FormControl<
+      GeneratedType<"RestGroup">
+    > | null;
     if (!planItem || !groupControl) return;
 
     this.doHumanTaskPlanItemMutation.mutate({

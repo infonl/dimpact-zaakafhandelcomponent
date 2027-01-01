@@ -366,7 +366,7 @@ describe(ZaakTakenComponent.name, () => {
 
   describe("the status chip", () => {
     function chip(status: string) {
-      const label: string = toI18nKey(`taak.status.${status}`);
+      const label = toI18nKey(`taak.status.${status}`);
       return screen.getByText(
         (_text, element) => element?.textContent.trim() === label,
         { selector: "mat-chip" },
