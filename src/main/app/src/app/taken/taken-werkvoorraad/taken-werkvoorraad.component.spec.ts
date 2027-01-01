@@ -430,6 +430,14 @@ describe(TakenWerkvoorraadComponent.name, () => {
   });
 
   describe("selection", () => {
+    it("offers to select all, not to deselect all, when there are no taken", async () => {
+      await renderWerkvoorraad();
+
+      expect(
+        screen.getByRole("checkbox", { name: "actie.alles.selecteren" }),
+      ).toBeInTheDocument();
+    });
+
     const mockTaak1 = fromPartial<GeneratedType<"RestTaakZoekObject">>({
       id: "taak1",
       rechten: { canToekennen: true },
