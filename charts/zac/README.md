@@ -1,6 +1,6 @@
 # zaakafhandelcomponent
 
-![Version: 1.0.454](https://img.shields.io/badge/Version-1.0.454-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
+![Version: 1.0.455](https://img.shields.io/badge/Version-1.0.455-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
 
 A Helm chart for installing Zaakafhandelcomponent
 
@@ -593,7 +593,7 @@ git worktree remove ../zac-main
 | solr-operator.zookeeper-operator.fullnameOverride | string | `"zookeeper-operator"` | set fullname for zookeeper-operator |
 | solr-operator.zookeeper-operator.hooks.image.pullPolicy | string | `"IfNotPresent"` | zookeeper-operator hooks imagePullPolicy |
 | solr-operator.zookeeper-operator.hooks.image.repository | string | `"alpine/kubectl"` | zookeeper-operator hooks repository, an image with kubectl and a shell for the scripts of the hooks |
-| solr-operator.zookeeper-operator.hooks.image.tag | string | `"1.38.0@sha256:3aadfa9152cc8d7aa76b75aa6104f4ee182b07013209d04a1b292aac83b65a5b"` | zookeeper-operator hooks tag |
+| solr-operator.zookeeper-operator.hooks.image.tag | string | `"1.38.0@sha256:74859cc747b40a33a151ebdc1da4849ea6c2b91c8cc9377e697c37e583a8ff4d"` | zookeeper-operator hooks tag |
 | solr-operator.zookeeper-operator.image.pullPolicy | string | `"IfNotPresent"` | zookeeper-operator imagePullPolicy |
 | solr-operator.zookeeper-operator.image.repository | string | `"pravega/zookeeper-operator"` | zookeeper-operator image repository |
 | solr-operator.zookeeper-operator.image.tag | string | `"0.2.15@sha256:b2bc4042fdd8fea6613b04f2f602ba4aff1201e79ba35cd0e2df9f3327111b0e"` | zookeeper-operator image tag |
