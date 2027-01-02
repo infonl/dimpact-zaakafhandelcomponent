@@ -1,6 +1,6 @@
 # zaakafhandelcomponent
 
-![Version: 1.0.454](https://img.shields.io/badge/Version-1.0.454-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
+![Version: 1.0.455](https://img.shields.io/badge/Version-1.0.455-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
 
 A Helm chart for installing Zaakafhandelcomponent
 
@@ -386,7 +386,7 @@ git worktree remove ../zac-main
 | nginx.existingConfigmap | string | `nil` |  |
 | nginx.image.pullPolicy | string | `"IfNotPresent"` |  |
 | nginx.image.repository | string | `"docker.io/nginx/nginx-unprivileged"` |  |
-| nginx.image.tag | string | `"1.31.11@sha256:87cd6e890c9addbe788e5d6ca2eeef0d7eef4ae287a26ed8e7c0dce5e8e32087"` |  |
+| nginx.image.tag | string | `"1.31.11@sha256:efc9f1357984b0ca81295e7cec993b6d5dd3d9c366a7ef86bf1c5551e020d0b3"` |  |
 | nginx.livenessProbe.failureThreshold | int | `3` |  |
 | nginx.livenessProbe.periodSeconds | int | `10` |  |
 | nginx.livenessProbe.successThreshold | int | `1` |  |
