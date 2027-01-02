@@ -548,7 +548,7 @@ solr-operator:
        # -- solr image repository
       repository: library/solr
        # -- solr image tag
-      tag: 10.1.0-slim@sha256:8ffda788d25e4c2a90e651a3c86b2dfd38464a784378c531c881d7dd69469739
+      tag: 10.1.0-slim@sha256:e414061e635fce7ab19b05e49d065f94a5e48b46193fbc4af54d96f774c329e1
      # -- solr memory settings
     javaMem: -Xms512m -Xmx768m
      # jobs settings
