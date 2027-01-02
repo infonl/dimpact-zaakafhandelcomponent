@@ -678,7 +678,7 @@ solr-operator:
          # -- zookeeper-operator hooks repository, an image with kubectl and a shell for the scripts of the hooks
         repository: alpine/kubectl
          # -- zookeeper-operator hooks tag
-        tag: 1.38.0@sha256:324ee49e89ee392716f9a7a997ba3aaef6f829bf5a202751097f115c30bbf551
+        tag: 1.38.0@sha256:3aadfa9152cc8d7aa76b75aa6104f4ee182b07013209d04a1b292aac83b65a5b
      # zookeeper-operator image parameters
     image:
        # -- zookeeper-operator imagePullPolicy
