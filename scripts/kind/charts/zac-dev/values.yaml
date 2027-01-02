@@ -73,10 +73,10 @@ postgres:
       owner: selectielijst
 
 redis:
-  image: redis:8.10.5@sha256:555767885445f124699156c94bedfeede420e393a97e5bdf51a11b0c22ab2d99
+  image: redis:8.10.5@sha256:256d9cfd93d2dd3a200fce6c2b71937d7024548aae5902bf8a6d9c543f70e2a1
 
 keycloak:
-  image: quay.io/keycloak/keycloak:26.8.4@sha256:787cf57bff6f1b363a17e15bb87e08b9807159c67c22dc643cf794b740157504
+  image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
   # -- the URL of Keycloak in the browser, which is also the issuer of the tokens; set by scripts/kind/up.sh
   hostname: ""
   # -- the e-mail addresses of the test users and groups of the realm, which <NAME>_EMAIL_ADDRESS in
@@ -133,7 +133,7 @@ pabc:
     ZgwZaakregister__CatalogusDomein: ALG
 
 solr:
-  image: solr:10.1.0-slim@sha256:8ffda788d25e4c2a90e651a3c86b2dfd38464a784378c531c881d7dd69469739
+  image: solr:10.1.0-slim@sha256:e414061e635fce7ab19b05e49d065f94a5e48b46193fbc4af54d96f774c329e1
 
 opa:
   # -- keep in sync with the OPA of charts/zac
