@@ -867,7 +867,7 @@ nginx:
   image:
     repository: docker.io/nginx/nginx-unprivileged
     pullPolicy: IfNotPresent
-    tag: 1.31.11@sha256:87cd6e890c9addbe788e5d6ca2eeef0d7eef4ae287a26ed8e7c0dce5e8e32087
+    tag: 1.31.11@sha256:efc9f1357984b0ca81295e7cec993b6d5dd3d9c366a7ef86bf1c5551e020d0b3
   service:
     type: ClusterIP
     port: 80
